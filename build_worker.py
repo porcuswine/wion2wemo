@@ -28,7 +28,8 @@ def main():
     kit = root/('gui-'+uuid.uuid4().hex)
     prepare.main(['--directory', str(kit), '--model', request['model'], '--mac', request['mac'],
                   '--stock-mac', request['stock_mac'], '--stock-host', request['stock_host'],
-                  '--target-host', 'pending.invalid'],
+                  '--target-host', 'pending.invalid',
+                  *(['--name', request['plug_name']] if request.get('plug_name') is not None else [])],
                  credentials=(request['ssid'], request['password']))
     print('WION_BUILT_KIT='+str(kit), flush=True)
 

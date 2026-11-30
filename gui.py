@@ -11,6 +11,7 @@ from tkinter import filedialog, messagebox, scrolledtext, ttk
 from gui_backend import Session
 from auto_setup import find_factory, AutomaticSetup
 import wion_flash as w
+from plug_name import names
 
 
 class Log:
@@ -50,7 +51,7 @@ class App:
         self.status = tk.StringVar(value='Ready · Find a factory WiOn plug to begin.')
         ttk.Label(outer, textvariable=self.status, wraplength=750).pack(anchor='w', pady=(0,10))
         self.values = {key:tk.StringVar(value=value) for key,value in {
-            'model':'RC-031W', 'stock_host':'192.168.4.1', 'mac':'', 'ssid':'', 'password':'',
+            'model':'RC-031W', 'plug_name':'WiOn WeMo Plug', 'stock_host':'192.168.4.1', 'mac':'', 'ssid':'', 'password':'',
             'repeat':'', 'kit':str(Path(os.environ.get('LOCALAPPDATA', Path.home()))/'wion2wemo'/datetime.datetime.now().strftime('%Y%m%d-%H%M%S')),
             'second':str(Path.home()/'wion2wemo-recovery'/datetime.datetime.now().strftime('%Y%m%d-%H%M%S')/'after-loader.bin'),
             'target_host':''}.items()}
@@ -68,8 +69,12 @@ class App:
         self.find_button=ttk.Button(choice,text='Find plug',command=self.auto_find);self.find_button.pack(side='left')
         ttk.Label(automatic,textvariable=self.auto_summary,wraplength=740).pack(anchor='w',pady=12)
         form=ttk.Frame(automatic);form.pack(fill='x')
-        for row,(label,key) in enumerate([('Model from label','model'),('Target Wi-Fi name','ssid'),('Wi-Fi password','password'),('Repeat password','repeat'),('New private kit folder','kit'),('Second backup file','second')]):
+        for row,(label,key) in enumerate([('Model from label','model'),('Plug name','plug_name'),('Target Wi-Fi name','ssid'),('Wi-Fi password','password'),('Repeat password','repeat'),('New private kit folder','kit'),('Second backup file','second')]):
             self.field(form,label,key,row,secret=key in ('password','repeat'),browse=key in ('kit','second'),choices=('RC-031W','SP-048W') if key=='model' else None)
+        self.name_preview=tk.StringVar()
+        ttk.Label(automatic,textvariable=self.name_preview,wraplength=740).pack(anchor='w',pady=(6,0))
+        for key in ('plug_name','mac'):self.values[key].trace_add('write',self.update_name_preview)
+        self.update_name_preview()
         self.empty=tk.BooleanVar(value=False)
         ttk.Checkbutton(automatic,text='Every outlet is empty; the plug will stay powered.',variable=self.empty).pack(anchor='w',pady=12)
         self.convert_button=ttk.Button(automatic,text='Connect, build and flash',command=self.auto_convert);self.convert_button.pack(anchor='w',pady=6)
@@ -80,9 +85,9 @@ class App:
         self.field(factory, 'Factory address', 'stock_host', 1)
         self.field(factory, 'Confirm station MAC', 'mac', 2)
         network = ttk.LabelFrame(advanced, text='2. Build images · reconnect to internet first', padding=10);network.pack(fill='x', pady=5)
-        for row,(label,key) in enumerate([('Target Wi-Fi name','ssid'),('Wi-Fi password','password'),('Repeat password','repeat'),('New private kit folder','kit'),('Second backup file','second')]):
+        for row,(label,key) in enumerate([('Plug name','plug_name'),('Target Wi-Fi name','ssid'),('Wi-Fi password','password'),('Repeat password','repeat'),('New private kit folder','kit'),('Second backup file','second')]):
             self.field(network,label,key,row,secret=key in ('password','repeat'),browse=key in ('kit','second'))
-        ttk.Label(network, text='Windows builds require WSL2, Python/Git in WSL, and Docker Desktop WSL integration.', wraplength=720).grid(row=5,column=0,columnspan=3,sticky='w',pady=(7,0))
+        ttk.Label(network, text='Windows builds require WSL2, Python/Git in WSL, and Docker Desktop WSL integration.', wraplength=720).grid(row=6,column=0,columnspan=3,sticky='w',pady=(7,0))
         finish=ttk.LabelFrame(advanced,text='3. Flash and finish',padding=10);finish.pack(fill='x',pady=5)
         self.field(finish,'Verified loader address','target_host',0)
         ttk.Checkbutton(finish,text='Every outlet is empty; leave the plug powered.',variable=self.empty).grid(row=1,column=0,columnspan=3,sticky='w',pady=5)
@@ -95,6 +100,13 @@ class App:
         self.log=scrolledtext.ScrolledText(outer,height=5,state='disabled',wrap='word');self.log.pack(fill='both',expand=True,pady=8)
         ttk.Label(outer,text='Recovery copies are post-loader. Prefer a second disk. Interrupted boot changes can require wired recovery.',wraplength=750).pack(anchor='w')
         self.refresh();root.after(100,self.poll)
+
+    def update_name_preview(self,*_):
+        address=self.values['mac'].get()
+        try:
+            _,hostname=names(self.values['plug_name'].get(),address or '00:00:00:00:00:00')
+            self.name_preview.set('Network hostname: '+hostname if address else 'Network hostname: derived from the name, with a unique plug suffix after identification.')
+        except w.Rejected as error:self.name_preview.set(str(error))
 
     def field(self,frame,label,key,row,secret=False,browse=False,choices=None):
         frame.columnconfigure(1,weight=1)
@@ -140,7 +152,7 @@ class App:
         if not messagebox.askyesno('Convert this WiOn plug',device['factory_ssid']+' · '+values['model']+'\nStation MAC '+device['station_mac']+'\n\nConnect, configure target Wi-Fi, build images and replace firmware? Keep the plug powered and empty.'):return
         def action():
             workflow=AutomaticSetup(device,lambda text:self.events.put(('auto-progress',text)))
-            result=workflow.run(values['model'],values['ssid'],values['password'],values['repeat'],values['kit'],values['second'],empty)
+            result=workflow.run(values['model'],values['ssid'],values['password'],values['repeat'],values['kit'],values['second'],empty,plug_name=values['plug_name'])
             self.events.put(('auto-complete',result))
         self.work(action,automatic=True);self.values['password'].set('');self.values['repeat'].set('')
 
@@ -153,7 +165,7 @@ class App:
     def build(self):
         v=self.values_copy()
         if not messagebox.askokcancel('Build private images','Reconnect this computer to internet access. Docker must be running and available in WSL. Building does not flash the plug. Continue?'):return
-        self.work(lambda:self.session.build(v['kit'],v['mac'],v['ssid'],v['password'],v['repeat']))
+        self.work(lambda:self.session.build(v['kit'],v['mac'],v['ssid'],v['password'],v['repeat'],plug_name=v['plug_name']))
         self.values['password'].set('');self.values['repeat'].set('')
 
     def loader(self):
@@ -207,6 +219,7 @@ class App:
                 self.status.set('Identified '+value['identity']+' · review the model and station MAC, then build.')
             elif kind=='loaded':
                 self.values['mac'].set(value['mac']);self.values['target_host'].set(value['target_host'])
+                self.values['plug_name'].set(value.get('plug_name','WiOn WeMo Plug'))
             elif kind=='error':
                 self.status.set('Stopped · '+value);messagebox.showerror('Stopped',value)
             elif kind=='done':

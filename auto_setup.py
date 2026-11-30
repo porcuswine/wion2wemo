@@ -8,6 +8,7 @@ from gui_backend import Session
 from private_files import hidden_process
 from windows_wifi import NativeWifi
 import wion_flash as w
+from plug_name import names
 
 
 def build_preflight():
@@ -45,7 +46,8 @@ class AutomaticSetup:
         self.device=device;self.progress=progress;self.wifi_factory=wifi_factory
         self.session_factory=session_factory;self.preflight=preflight
 
-    def run(self,model,ssid,password,repeat,kit,second,empty):
+    def run(self,model,ssid,password,repeat,kit,second,empty,plug_name=None):
+        names(plug_name,self.device['station_mac'])
         w.require(empty,'Confirm that every outlet is empty')
         w.require(model in ('RC-031W','SP-048W'),'Unsupported model')
         w.require(password==repeat,'Wi-Fi passwords differ')
@@ -65,7 +67,7 @@ class AutomaticSetup:
             self.progress('Preparing the internet connection for the image build…');wifi.restore(build_connection)
             session.identity=self.device['info'];session.model=model;session.stock_host='192.168.4.1';session.phase='identified'
             self.progress('Building and validating private images…')
-            session.build(kit,self.device['station_mac'],ssid,password,repeat)
+            session.build(kit,self.device['station_mac'],ssid,password,repeat,plug_name=plug_name)
             self.progress('Reconnecting to the factory plug…');wifi.connect(self.device['factory_ssid'])
             local,index=wifi.factory_link()
             self.progress('Putting the stock plug on the target Wi-Fi…')

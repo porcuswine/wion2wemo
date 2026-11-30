@@ -21,7 +21,7 @@ jobs:
       - name: Install packager
         run: python -m pip install pyinstaller==6.22.3
       - name: Package app
-        run: python -m PyInstaller --noconfirm --onedir --windowed --uac-admin --name WiOn2WeMo --add-data "build_worker.py:." --add-data "prepare.py:." --add-data "wion_flash.py:." --add-data "private_files.py:." --add-data "bridge.h:." --add-data "device_discovery.h:." --add-data "link_bridge.py:." gui.py
+        run: python -m PyInstaller --noconfirm --onedir --windowed --uac-admin --name WiOn2WeMo --add-data "build_worker.py:." --add-data "prepare.py:." --add-data "plug_name.py:." --add-data "wion_flash.py:." --add-data "private_files.py:." --add-data "bridge.h:." --add-data "device_discovery.h:." --add-data "link_bridge.py:." gui.py
       - name: Packaged app launch test
         shell: pwsh
         run: |

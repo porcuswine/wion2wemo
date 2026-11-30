@@ -38,6 +38,8 @@ python3 wion_flash.py prepare \
   --target-host pending.invalid
 ```
 
+Optional `--name "Patio Lights"` sets the friendly/device name and derives a unique hostname. Omit it to retain the historical default names.
+
 The builder prompts for destination SSID and twice for its password with terminal echo hidden. `--ssid "NETWORK_NAME"` optionally supplies the SSID. There is no password command-line argument; run interactively for hidden entry.
 
 For a provisioned plug, use its actual current address for `--stock-host` and the verified destination address for `--target-host`. Use `--model SP-048W` only for that hardware. Both reviewed models have passed the packaged staged conversion; the `setup` orchestration remains offline-tested.

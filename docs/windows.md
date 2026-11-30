@@ -14,13 +14,17 @@ This automatic radio workflow is implemented and covered by mocked orchestration
 ## Convert
 
 1. Extract the entire app ZIP and open **WiOn2WeMo.exe**. Click **Find plug**. The app scans factory `ECO-…` hotspots, connects, reads the exact identity/version and returns the computer to its original connection. If several plugs appear, choose one and click Find again.
-2. Review the plug, choose the model from its physical label, enter target Wi-Fi/password twice, and choose a new private kit folder and a separate recovery location. Prefer another disk for the second copy.
+2. Review the plug, choose the model from its physical label, enter a plug name and target Wi-Fi/password twice, and choose a new private kit folder and a separate recovery location. Prefer another disk for the second copy.
 3. Confirm empty outlets and click **Connect, build and flash**. The app validates target-network credentials, builds images on the original connection, reconnects to the factory hotspot, provisions only the stock Wi-Fi fields, joins the target network and finds the exact stock plug. It then installs the checked loader, finds it automatically, verifies recovery copies, installs Tasmota and authenticates the final identity. It restores the computer connection afterward.
 4. With outlets still empty, test the physical button and OFF after a cold power-up. Echo control separately needs a compatible Echo and permitted local traffic.
 
 Temporary Windows Wi-Fi profiles and any temporary factory address are removed when safe. A narrowly scoped app-only UDP reply rule covers Wireless/LocalSubnet ports8900/49194 during the operation; only that rule is removed afterward. Existing profiles, default firewall policy and router settings are preserved. Credentials go into Windows' normal protected profile storage and the private build kit; they are not passed in command arguments or written to GUI logs.
 
 Both loader and final firmware announce their address only in response to a fresh nonce, with a per-device HMAC signature. The app verifies that signature and MAC before sending HTTP credentials. No subnet-wide authenticated HTTP scan is used.
+
+## Plug name
+
+The plug name becomes its Tasmota device and friendly/WeMo name. A lowercase network hostname is derived with a unique suffix from the plug MAC: `Patio Lights` becomes `patio-lights-000001` for a plug ending in `00:00:01`. The app previews it after identifying the plug. Names allow up to31 UTF-8 bytes; blank/control-character names are rejected before network changes. Hostnames use letters, digits and hyphens, up to31 characters. Router labels and already-discovered Alexa names may remain cached; router/DNS support determines hostname resolution.
 
 ## Build runtime and recovery
 
@@ -41,7 +45,7 @@ Use an administrator terminal for source-mode automatic networking. The packaged
 ```powershell
 python -m pip install pyinstaller==6.22.3
 python -m unittest discover -s . -p "test_*.py"
-python -m PyInstaller --noconfirm --onedir --windowed --uac-admin --name WiOn2WeMo --add-data "build_worker.py:." --add-data "prepare.py:." --add-data "wion_flash.py:." --add-data "private_files.py:." --add-data "bridge.h:." --add-data "device_discovery.h:." --add-data "link_bridge.py:." gui.py
+python -m PyInstaller --noconfirm --onedir --windowed --uac-admin --name WiOn2WeMo --add-data "build_worker.py:." --add-data "prepare.py:." --add-data "plug_name.py:." --add-data "wion_flash.py:." --add-data "private_files.py:." --add-data "bridge.h:." --add-data "device_discovery.h:." --add-data "link_bridge.py:." gui.py
 .\dist\WiOn2WeMo\WiOn2WeMo.exe --smoke-test
 ```
 

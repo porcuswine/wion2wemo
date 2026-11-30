@@ -20,7 +20,7 @@ class TestAutomaticSetup(unittest.TestCase):
                      'info':{'mac':'3a:2b:78:00:00:01','identity':'ECO-78000001','firmware':'1.6.3'}}
         self.profile={'mac':self.device['station_mac'],'bridge_key':'synthetic-key'}
         self.session=Mock();self.session.phase='new'
-        def build(*args):
+        def build(*args,**kwargs):
             self.events.append('build');self.kit.mkdir(mode=0o700);w.private_json(self.kit/'profile-private.json',self.profile)
         self.session.build.side_effect=build;self.session.load.return_value=self.profile
         self.session.install_loader.side_effect=lambda *args:self.events.append('loader')
@@ -33,7 +33,8 @@ class TestAutomaticSetup(unittest.TestCase):
         with patch.object(a.network,'provision',side_effect=lambda *args:self.events.append('provision')) as provision, \
              patch.object(a.network,'discover',return_value=('192.0.2.20',b'',{'mac':self.device['station_mac']})), \
              patch.object(a.device_locator,'locate',return_value='192.0.2.20'):
-            result=self.workflow.run('RC-031W','Target','example-password','example-password',self.kit,self.second,True)
+            result=self.workflow.run('RC-031W','Target','example-password','example-password',self.kit,self.second,True,plug_name='Patio Lights')
+        self.assertEqual(self.session.build.call_args.kwargs['plug_name'],'Patio Lights')
         self.assertTrue(result['verified']);self.assertTrue(result['computer_network_restored'])
         self.assertEqual(self.events,['preflight','join Target','restore computer','build','join ECO-78000001',
             'provision','join Target','loader','finish','restore computer','close radio'])

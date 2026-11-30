@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 import wion_flash as w
+from plug_name import names
 from private_files import private_directory, hidden_process
 
 
@@ -59,9 +60,10 @@ class Session:
         self.phase = 'identified'
         return info
 
-    def build(self, kit, station_mac, ssid, password, repeat):
+    def build(self, kit, station_mac, ssid, password, repeat, plug_name=None):
         w.require(self.phase == 'identified', 'Identify the factory plug first')
         station_mac = w.mac(station_mac)
+        friendly, _ = names(plug_name, station_mac)
         w.require(self.identity['identity'] == 'ECO-'+station_mac.replace(':', '')[-8:].upper(), 'Station MAC and factory identity differ')
         w.require(1 <= len(ssid.encode()) <= 32 and 8 <= len(password.encode()) <= 63, 'Enter a valid Wi-Fi name and WPA2 password')
         w.require(password == repeat, 'Wi-Fi passwords differ')
@@ -69,6 +71,7 @@ class Session:
         w.require(not any((p/'.git').exists() for p in (kit, *kit.parents)), 'Keep private kits outside a Git checkout')
         request = {'model':self.model, 'mac':station_mac, 'stock_mac':self.identity['mac'],
                    'stock_host':self.stock_host, 'ssid':ssid, 'password':password}
+        if plug_name is not None:request['plug_name']=friendly
         build_windows(request, kit, self.progress)
         self.load(kit)
 

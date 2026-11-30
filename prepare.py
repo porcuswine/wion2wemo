@@ -15,6 +15,8 @@ from wion_flash import (Rejected, digest, mac, private_json, require,
 IMAGE = 'ghcr.io/esphome/esphome@sha256:4a918585150e95e7675be84a347384ff308fde1bd32d0e4472666e1252cc0e8f'
 COMMIT = '1c2173927cdf1be61759bcc3b064b9511a18e5d7'
 
+from plug_name import names
+
 
 def seed_public_cache(source, destination):
     source, destination = Path(source).expanduser().resolve(), Path(destination).resolve()
@@ -34,12 +36,15 @@ def main(argv=None, credentials=None):
     cli.add_argument('--stock-host', required=True)
     cli.add_argument('--stock-mac', help='Advertised stock interface MAC when different from destination station MAC')
     cli.add_argument('--target-host', required=True, help='Reachable IP/DNS name after joining destination Wi-Fi')
+    cli.add_argument('--name', help='Plug friendly name; network hostname is derived with a unique MAC suffix')
     cli.add_argument('--ssid', help='Destination Wi-Fi; prompts if omitted')
     cli.add_argument('--tasmota-cache', help='Trusted prior Tasmota .platformio directory; copies public packages/platforms only')
     cli.add_argument('--cache', help='Existing ESPHome cache directory; defaults to package/cache')
     args = cli.parse_args(argv)
     address = mac(args.mac)
     advertised_mac = mac(args.stock_mac) if args.stock_mac else address
+    friendly, hostname = names(args.name, address)
+    recovery_ap = 'wion-' + address.replace(':', '')[-6:] + '-recovery'
     for host in [args.stock_host, args.target_host]:
         require(bool(__import__('re').fullmatch('[A-Za-z0-9.-]+', host)), 'Use IP/DNS names, not URLs')
     ssid = credentials[0] if credentials is not None else args.ssid or input('Destination Wi-Fi name: ')
@@ -58,7 +63,6 @@ def main(argv=None, credentials=None):
     cache = Path(args.cache).expanduser().resolve() if args.cache else p/'cache'
     cache.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.umask(0o077)
-    hostname = 'wion-' + address.replace(':','')[-6:]
     key, web, recovery = [secrets.token_urlsafe(24) for _ in range(3)]
     def write(path, text):
         path.write_text(text)
@@ -115,7 +119,7 @@ wifi:
   password: !secret wifi_password
   reboot_timeout: 0s
   ap:
-    ssid: {hostname}-recovery
+    ssid: {recovery_ap}
     password: !secret fallback_password
     ap_timeout: 30s
 """
@@ -169,8 +173,8 @@ inline void wion_preserve_mac() {{
         settings={'MODULE':'USER_MODULE','FALLBACK_MODULE':'255','EMULATION':'EMUL_WEMO',
                   'STA_SSID1':json.dumps(ssid_value),'STA_PASS1':json.dumps(pass_value),
                   'STA_SSID2':'""','STA_PASS2':'""','USER_TEMPLATE':json.dumps(template),
-                  'FRIENDLY_NAME':json.dumps('WiOn WeMo Plug'),
-                  'DEVICE_NAME':json.dumps('WiOn WeMo Plug'),
+                  'FRIENDLY_NAME':json.dumps(friendly, ensure_ascii=False),
+                  'DEVICE_NAME':json.dumps(friendly, ensure_ascii=False),
                   'WIFI_DEFAULT_HOSTNAME':json.dumps(hostname),'APP_POWERON_STATE':'0',
                   'WEB_PASSWORD':json.dumps(web_value),'WION_DISCOVERY_KEY':json.dumps(discovery_value)}
         text='#pragma once\n'
@@ -202,8 +206,8 @@ inline void wion_preserve_mac() {{
     profile={'schema':1,'deployment_allowed':True,'model':args.model,'mac':address,'stock_firmware':'1.6.3',
              'stock_identity':'ECO-'+address.replace(':','')[-8:].upper(),
              'stock_host':args.stock_host,'stock_mac':advertised_mac,'target_host':args.target_host,
-             'target_ssid':ssid,'bridge_key':key,'web_password':web,
-             'recovery_ap':hostname+'-recovery','recovery_password':recovery,
+             'target_ssid':ssid,'plug_name':friendly,'hostname':hostname,'bridge_key':key,'web_password':web,
+             'recovery_ap':recovery_ap,'recovery_password':recovery,
              'images':images,'tasmota_commit':COMMIT,'build_container':IMAGE}
     private_json(p/'profile-private.json',profile)
     print('Prepared '+str(p)+'; Tasmota bytes '+str(len(final))+'. No device was contacted.')
