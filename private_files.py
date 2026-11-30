@@ -53,8 +53,12 @@ def check_private(path):
 
 def private_directory(path):
     path = Path(path)
+    existed=path.exists()
     path.mkdir(mode=0o700, parents=True, exist_ok=True)
     if os.name == 'nt':
+        if existed:
+            if not check_private(path):raise OSError('Choose a new private folder; existing directory permissions were not changed')
+            return path
         sid = windows_sid()
         subprocess.run(['icacls.exe', str(path.resolve()), '/inheritance:r',
                         '/grant:r', '*'+sid+':(OI)(CI)F'],

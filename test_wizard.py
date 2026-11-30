@@ -11,7 +11,7 @@ import wion_flash as w
 
 
 class TestWizard(unittest.TestCase):
-    def session(self, fail=None):
+    def session(self, fail=None, options=None):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         kit = Path(temporary.name)/'kit'
@@ -30,9 +30,9 @@ class TestWizard(unittest.TestCase):
              patch.object(wizard.w,'discover',return_value=('192.168.4.1',b'',info)), \
              patch.object(wizard,'run',side_effect=run), contextlib.redirect_stdout(io.StringIO()):
             if fail:
-                with self.assertRaises(w.Rejected):wizard.main([])
+                with self.assertRaises(w.Rejected):wizard.main(options or [])
             else:
-                self.assertEqual(wizard.main([]),0)
+                self.assertEqual(wizard.main(options or []),0)
                 self.assertEqual(json.loads((kit/'profile-private.json').read_text())['target_host'],'192.0.2.20')
         return calls
 
@@ -63,3 +63,8 @@ class TestWizard(unittest.TestCase):
         with patch.object(wizard,'main',return_value=0) as setup:
             self.assertEqual(w.main(['setup']),0)
             setup.assert_called_once_with([])
+
+    def test_supported_caches_are_forwarded_to_the_real_builder(self):
+        calls=self.session(options=['--cache','/public-esphome','--tasmota-cache','/public-pio'])
+        self.assertIn('--cache',calls[0]);self.assertIn('/public-esphome',calls[0])
+        self.assertIn('--tasmota-cache',calls[0]);self.assertIn('/public-pio',calls[0])

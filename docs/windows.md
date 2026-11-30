@@ -1,44 +1,50 @@
-# Windows GUI preview
+# Windows app preview
 
-The native desktop app is an early implementation. It uses the same identity, image, chip/layout, two-backup, staging and commit gates as the CLI. No plug is written merely by opening the app or building firmware. The Windows build, native regression suite and source/packaged launch checks passed in [this build](https://github.com/porcuswine/wion2wemo/actions/runs/46527087512). Download the `WiOn2WeMo-Windows-preview` artifact there. Actual Windows-to-plug hardware operation and real WSL builds still need a live test.
+The main **Convert a plug** screen is an automatic workflow. You provide the physical model, target Wi-Fi/password and empty-outlet confirmation; the app handles factory Wi-Fi, stock network setup, image building, device discovery and flashing. You do not need to switch networks manually or look up an address. **Advanced / recovery** retains the separate steps for troubleshooting.
 
-## Run
+This automatic radio workflow is implemented and covered by mocked orchestration tests. Windows executable/launch tests and native API structure/firewall checks run in CI. Actual Windows Wi-Fi hardware and the complete WSL-to-plug path still need a live test; do not treat a packaged executable as that validation.
 
-With Python 3.10+ and Tkinter installed on Windows:
+## Before starting
+
+- Windows x64 with an enabled Wi-Fi adapter. Accept the app's administrator prompt so it can temporarily address a factory network and receive setup replies. Windows may also require location access for desktop Wi-Fi scanning.
+- The default WSL2 distribution needs Python3.10+, Git and working Docker Desktop integration with Linux containers. The app checks this before changing the plug. Firmware compilation still needs this build runtime; it is not bundled in the ZIP.
+- The target network must support the plug's2.4GHz/WPA2 connection and permit local devices to communicate. Client isolation can block provisioning follow-up and flashing. The app does not change router isolation or firewall policy.
+- Keep every outlet empty and leave the plug powered until the app finishes.
+
+## Convert
+
+1. Extract the entire app ZIP and open **WiOn2WeMo.exe**. Click **Find plug**. The app scans factory `ECO-…` hotspots, connects, reads the exact identity/version and returns the computer to its original connection. If several plugs appear, choose one and click Find again.
+2. Review the plug, choose the model from its physical label, enter target Wi-Fi/password twice, and choose a new private kit folder and a separate recovery location. Prefer another disk for the second copy.
+3. Confirm empty outlets and click **Connect, build and flash**. The app validates target-network credentials, builds images on the original connection, reconnects to the factory hotspot, provisions only the stock Wi-Fi fields, joins the target network and finds the exact stock plug. It then installs the checked loader, finds it automatically, verifies recovery copies, installs Tasmota and authenticates the final identity. It restores the computer connection afterward.
+4. With outlets still empty, test the physical button and OFF after a cold power-up. Echo control separately needs a compatible Echo and permitted local traffic.
+
+Temporary Windows Wi-Fi profiles and any temporary factory address are removed when safe. A narrowly scoped app-only UDP reply rule covers Wireless/LocalSubnet ports8900/49194 during the operation; only that rule is removed afterward. Existing profiles, default firewall policy and router settings are preserved. Credentials go into Windows' normal protected profile storage and the private build kit; they are not passed in command arguments or written to GUI logs.
+
+Both loader and final firmware announce their address only in response to a fresh nonce, with a per-device HMAC signature. The app verifies that signature and MAC before sending HTTP credentials. No subnet-wide authenticated HTTP scan is used.
+
+## Build runtime and recovery
+
+The WSL worker receives Wi-Fi credentials on standard input, builds privately under Linux `~/.local/share/wion2wemo`, and compiles actual credential-bearing images with Docker networking disabled. It exports only the validated profile and three images into the restricted Windows kit. Full Linux source/logs remain private. Optional CLI caches reuse public dependencies without copying prior device settings or firmware.
+
+The app blocks closing during an operation and never automatically retries a firmware write. Existing journals record attempted uploads and boot commits. **Advanced / recovery → Open kit** prevents repeating factory uploads; a recorded boot commit permits verification only. Interrupted/staged results require inspection, not deletion of journals or blind retries.
+
+Recovery copies are **post-loader**, not pristine factory images. A failed boot transition may require wired recovery. Factory-restoration research is separate and has no button in the GUI.
+
+## Build or run from source
 
 ```powershell
 python gui.py
 ```
 
-A packaged `WiOn2WeMo.exe` can be built using the manual **Windows GUI build** GitHub Actions workflow, or locally as below. The executable contains Python/Tk, not Wi-Fi credentials or firmware. It is unsigned; a first version may trigger Windows reputation prompts. Do not disable system protections globally.
-
-## Firmware builds
-
-The GUI currently builds through the default WSL2 distribution. Install Python 3.10+ and Git there, enable Docker Desktop's WSL integration, and verify `docker info` works inside that distribution. The app does not install or alter WSL, Docker, Wi-Fi, router rules or adapters.
-
-Choose a new private kit folder on a local Windows drive. Windows ACLs restrict it to the current user (plus any existing SYSTEM/Administrators rules); the app rejects extra allowed identities. Native Windows discovery and flashing avoid relying on WSL's UDP networking. Allow the app's UDP8900 replies on the appropriate private network if Windows Firewall asks.
-
-The build worker receives Wi-Fi credentials through standard input, not command arguments, logs or environment variables. It builds privately under Linux `~/.local/share/wion2wemo`, uses offline credential-bearing compilations, then copies only the validated profile and three images to the protected Windows kit. Full Linux source/logs remain private for recovery. Docker is still a requirement for new builds. Existing validated kits can be opened without a new build.
-
-## Guided steps
-
-1. Connect Windows to the factory plug hotspot. Select the physical model, click **Identify**, and review the station MAC candidate against that device.
-2. Reconnect Windows to internet access. Enter target Wi-Fi/password twice, choose a new kit and separate backup path, then **Build images**. A second disk is preferable for recovery.
-3. Reconnect to the factory plug, empty every outlet, check the confirmation and click **Install loader**. This changes firmware. Wait for completion.
-4. Connect Windows to a network reaching the destination Wi-Fi. Find the plug in the router by its station MAC, enter that verified IP/hostname, confirm outlets remain empty and click **Finish / verify**.
-5. Check button, relay and OFF after cold power-up. Echo discovery/control separately requires compatible hardware and permitted peer traffic.
-
-The UI remains responsive during operations and blocks closing while an operation runs. It does not automatically retry writes. **Open kit** uses saved journals: any attempted factory upload prevents another loader upload; a recorded boot-commit attempt permits verification only. Other interrupted/staged states stop for manual inspection. Never delete journals to bypass these checks.
-
-Recovery backups are after loader installation, not pristine factory images. A failed boot transition can require wired recovery. This app has no factory-restoration button.
-
-## Build the executable on Windows
+Use an administrator terminal for source-mode automatic networking. The packaged executable requests elevation itself.
 
 ```powershell
 python -m pip install pyinstaller==6.22.3
 python -m unittest discover -s . -p "test_*.py"
-python -m PyInstaller --noconfirm --onedir --windowed --name WiOn2WeMo --add-data "build_worker.py:." --add-data "prepare.py:." --add-data "wion_flash.py:." --add-data "private_files.py:." --add-data "bridge.h:." --add-data "link_bridge.py:." gui.py
+python -m PyInstaller --noconfirm --onedir --windowed --uac-admin --name WiOn2WeMo --add-data "build_worker.py:." --add-data "prepare.py:." --add-data "wion_flash.py:." --add-data "private_files.py:." --add-data "bridge.h:." --add-data "device_discovery.h:." --add-data "link_bridge.py:." gui.py
 .\dist\WiOn2WeMo\WiOn2WeMo.exe --smoke-test
 ```
 
-Distribute the entire `dist/WiOn2WeMo` folder, or its ZIP. Do not package a private kit, build cache, credentials or recovery dumps. Package/smoke tests do not establish live flashing or WSL build compatibility; those require a separate end-to-end Windows test.
+The manual **Windows GUI build** GitHub Actions workflow produces the entire `WiOn2WeMo-Windows-preview` artifact and a separate empty-window screenshot for visual checks. Distribute the entire extracted app folder. It contains Python/Tk and build sources, not private firmware/keys. The preview is unsigned. Package/launch checks do not establish live network/flashing compatibility.
+
+API references: [Native Wi-Fi](https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/nf-wlanapi-wlanconnect), [per-user profiles](https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/nf-wlanapi-wlansetprofile), [temporary IPv4 addressing](https://learn.microsoft.com/en-us/windows/win32/api/iphlpapi/nf-iphlpapi-addipaddress).

@@ -5,6 +5,7 @@
 #include <ESP8266WebServer.h>
 #include <bearssl/bearssl_hash.h>
 #include "bridge_secrets.h"
+#include "device_discovery.h"
 extern "C" {
 #include "user_interface.h"
 #include "eboot_command.h"
@@ -141,6 +142,6 @@ void setup(){
 }
 void loop(){
  if(reboot_at&&int32_t(millis()-reboot_at)>=0){write_copy_command();ESP.restart();return;}
- server.handleClient();
+ server.handleClient();wion_discovery::poll("loader",WION_BRIDGE_KEY);
 }
 }

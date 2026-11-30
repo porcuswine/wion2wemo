@@ -16,6 +16,16 @@ IMAGE = 'ghcr.io/esphome/esphome@sha256:4a918585150e95e7675be84a347384ff308fde1b
 COMMIT = '1c2173927cdf1be61759bcc3b064b9511a18e5d7'
 
 
+def seed_public_cache(source, destination):
+    source, destination = Path(source).expanduser().resolve(), Path(destination).resolve()
+    require(source != destination and source not in destination.parents, 'Use a separate public dependency cache')
+    for name in ('packages', 'platforms'):
+        require((source/name).is_dir(), 'Public dependency cache needs packages and platforms')
+    destination.mkdir(mode=0o700, parents=True, exist_ok=True)
+    for name in ('packages', 'platforms'):
+        shutil.copytree(source/name, destination/name)
+
+
 def main(argv=None, credentials=None):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--directory', required=True)
@@ -25,6 +35,7 @@ def main(argv=None, credentials=None):
     cli.add_argument('--stock-mac', help='Advertised stock interface MAC when different from destination station MAC')
     cli.add_argument('--target-host', required=True, help='Reachable IP/DNS name after joining destination Wi-Fi')
     cli.add_argument('--ssid', help='Destination Wi-Fi; prompts if omitted')
+    cli.add_argument('--tasmota-cache', help='Trusted prior Tasmota .platformio directory; copies public packages/platforms only')
     cli.add_argument('--cache', help='Existing ESPHome cache directory; defaults to package/cache')
     args = cli.parse_args(argv)
     address = mac(args.mac)
@@ -68,7 +79,7 @@ def main(argv=None, credentials=None):
                '-e','CCACHE_DISABLE=1','-e','PLATFORMIO_CORE_DIR=/config/.platformio',
                '--workdir','/config','--entrypoint','python',IMAGE,*tail]
     assets = Path(__file__).resolve().parent
-    for name in ['bridge.h','link_bridge.py']:
+    for name in ['bridge.h','link_bridge.py','device_discovery.h']:
         shutil.copyfile(assets/name,p/name)
     private_json(p/'build-meta.json',{'hostname':hostname})
     yaml = f"""esphome:
@@ -79,6 +90,7 @@ def main(argv=None, credentials=None):
     - wion_mac.h
     - bridge_secrets.h
     - bridge.h
+    - device_discovery.h
   on_boot:
     - priority: 1000
       then:
@@ -130,6 +142,8 @@ inline void wion_preserve_mac() {{
          'https://github.com/arendst/Tasmota.git',str(source)],'source-download.txt')
     require(subprocess.check_output(['git','rev-parse','HEAD'],cwd=source,text=True).strip()==COMMIT,
             'Tasmota source revision mismatch')
+    if args.tasmota_cache:
+        seed_public_cache(args.tasmota_cache, source/'.platformio')
     write(source/'platformio_override.ini',
           '[platformio]\ndefault_envs = tasmota-lite\n[env:tasmota-lite]\nboard_build.flash_mode = dout\n')
     wifi_source=source/'tasmota/tasmota_support/support_wifi.ino'
@@ -143,22 +157,27 @@ inline void wion_preserve_mac() {{
     while (true) {{ delay(1000); }}
   }}
 #endif"""
-    write(wifi_source,text.replace(anchor,anchor+patch))
+    text=text.replace(anchor,anchor+patch)
+    tick='void WifiCheck(uint8_t param)\n{'
+    require(text.count(tick)==1,'Tasmota discovery-patch location changed')
+    text='#include "include/device_discovery.h"\n'+text.replace(tick,tick+'\n  wion_discovery::poll("tasmota", WION_DISCOVERY_KEY);')
+    shutil.copyfile(assets/'device_discovery.h',source/'tasmota/include/device_discovery.h')
+    write(wifi_source,text)
     template=json.dumps({'NAME':'WiOn WeMo Plug','GPIO':[0,0,0,0,0,0,0,0,0,32,0,224,0,0],
                          'FLAG':0,'BASE':18},separators=(',',':'))
-    def override(ssid_value, pass_value, web_value):
+    def override(ssid_value, pass_value, web_value, discovery_value):
         settings={'MODULE':'USER_MODULE','FALLBACK_MODULE':'255','EMULATION':'EMUL_WEMO',
                   'STA_SSID1':json.dumps(ssid_value),'STA_PASS1':json.dumps(pass_value),
                   'STA_SSID2':'""','STA_PASS2':'""','USER_TEMPLATE':json.dumps(template),
                   'FRIENDLY_NAME':json.dumps('WiOn WeMo Plug'),
                   'DEVICE_NAME':json.dumps('WiOn WeMo Plug'),
                   'WIFI_DEFAULT_HOSTNAME':json.dumps(hostname),'APP_POWERON_STATE':'0',
-                  'WEB_PASSWORD':json.dumps(web_value)}
+                  'WEB_PASSWORD':json.dumps(web_value),'WION_DISCOVERY_KEY':json.dumps(discovery_value)}
         text='#pragma once\n'
         for k,v in settings.items():text+=f'#undef {k}\n#define {k} {v}\n'
         text+='\n#undef USE_EMULATION_HUE\n#undef USE_TIMERS\n#undef USE_SUNRISE\n#undef USE_RULES\n'
         write(source/'tasmota/user_config_override.h',text)
-    override('placeholder','placeholder-pass','placeholder-pass')
+    override('placeholder','placeholder-pass','placeholder-pass','placeholder-key')
     compile_tasmota=['-m','platformio','run','-e','tasmota-lite','-j','2']
     print('Downloading public Tasmota dependencies and checking small-image build.',flush=True)
     run(docker(source,'bridge',compile_tasmota),'tasmota-public-build.txt')
@@ -166,7 +185,7 @@ inline void wion_preserve_mac() {{
     private_json(p/'secrets.yaml',{'wifi_ssid':ssid,'wifi_password':password,
                                  'fallback_password':recovery})
     write(p/'bridge_secrets.h','#pragma once\n#define WION_BRIDGE_KEY '+json.dumps(key)+'\n')
-    override(ssid,password,web)
+    override(ssid,password,web,key)
     print('Compiling destination-network images offline.',flush=True)
     run(docker(p,'none',['-m','esphome','compile','/config/bridge.yaml']),'bridge-private-build.txt')
     run(docker(p,'none',['/config/link_bridge.py']),'bridge-link-private.txt')

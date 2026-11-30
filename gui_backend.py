@@ -101,7 +101,7 @@ class Session:
         w.main(['convert', *common, '--write', '--outlets-empty', '--loader-only'])
         self.phase = 'loader'
 
-    def finish(self, host, second, empty):
+    def finish(self, host, second, empty, final_locator=None):
         w.require(self.phase in ('loader', 'verify') and empty, 'Loader handoff and empty outlets must be confirmed')
         _, profile, _ = w.load_package(self.kit)
         w.require(host != 'pending.invalid' and bool(w.re.fullmatch(r'[A-Za-z0-9.-]+', host)), 'Enter the router-verified loader address')
@@ -113,5 +113,5 @@ class Session:
         else:
             common = self.common(second)
             self.phase = 'blocked'
-            w.main(['resume', *common, '--write', '--outlets-empty'])
+            w.main(['resume', *common, '--write', '--outlets-empty'],final_locator=final_locator)
         self.phase = 'done'

@@ -1,0 +1,47 @@
+"""CI-only capture of the empty app window. Does not scan Wi-Fi or access a plug."""
+import ctypes as c
+from pathlib import Path
+import struct
+import time
+import zlib
+import tkinter as tk
+from gui import App
+
+
+def capture(root,path):
+    user=c.WinDLL('user32');gdi=c.WinDLL('gdi32')
+    user.GetAncestor.argtypes=[c.c_void_p,c.c_uint];user.GetAncestor.restype=c.c_void_p
+    user.GetWindowDC.argtypes=[c.c_void_p];user.GetWindowDC.restype=c.c_void_p
+    user.GetWindowRect.argtypes=[c.c_void_p,c.c_void_p];user.PrintWindow.argtypes=[c.c_void_p,c.c_void_p,c.c_uint]
+    user.ReleaseDC.argtypes=[c.c_void_p,c.c_void_p]
+    for name,args in {'CreateCompatibleDC':[c.c_void_p],'CreateCompatibleBitmap':[c.c_void_p,c.c_int,c.c_int],
+                      'SelectObject':[c.c_void_p,c.c_void_p]}.items():
+        getattr(gdi,name).argtypes=args;getattr(gdi,name).restype=c.c_void_p
+    gdi.GetDIBits.argtypes=[c.c_void_p,c.c_void_p,c.c_uint,c.c_uint,c.c_void_p,c.c_void_p,c.c_uint]
+    gdi.DeleteObject.argtypes=[c.c_void_p];gdi.DeleteDC.argtypes=[c.c_void_p]
+    hwnd=user.GetAncestor(root.winfo_id(),2);rectangle=(c.c_int32*4)();assert user.GetWindowRect(hwnd,c.byref(rectangle))
+    width,height=rectangle[2]-rectangle[0],rectangle[3]-rectangle[1];assert 0<width<=4096 and 0<height<=4096
+    dc=user.GetWindowDC(hwnd);memory=gdi.CreateCompatibleDC(dc);bitmap=gdi.CreateCompatibleBitmap(dc,width,height);old=gdi.SelectObject(memory,bitmap)
+    try:
+        assert user.PrintWindow(hwnd,memory,2),'Window capture failed'
+        gdi.SelectObject(memory,old)
+        header=struct.pack('<IiiHHIIiiII',40,width,-height,1,32,0,width*height*4,0,0,0,0)
+        info=c.create_string_buffer(header+bytes(4));pixels=c.create_string_buffer(width*height*4)
+        assert gdi.GetDIBits(memory,bitmap,0,height,pixels,info,0)==height
+        data=pixels.raw;rows=[]
+        for y in range(height):
+            row=bytearray([0])
+            for x in range(width):
+                pos=(y*width+x)*4;row.extend((data[pos+2],data[pos+1],data[pos]))
+            rows.append(bytes(row))
+        def chunk(tag,payload):return struct.pack('!I',len(payload))+tag+payload+struct.pack('!I',zlib.crc32(tag+payload)&0xffffffff)
+        png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('!IIBBBBB',width,height,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(rows)))+chunk(b'IEND',b'')
+        Path(path).write_bytes(png)
+    finally:
+        gdi.SelectObject(memory,old);gdi.DeleteObject(bitmap);gdi.DeleteDC(memory);user.ReleaseDC(hwnd,dc)
+
+
+if __name__=='__main__':
+    root=tk.Tk();App(root);root.update();time.sleep(.5);root.update()
+    try:capture(root,'preview.png')
+    finally:root.destroy()

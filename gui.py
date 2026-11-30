@@ -9,6 +9,7 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, scrolledtext, ttk
 from gui_backend import Session
+from auto_setup import find_factory, AutomaticSetup
 import wion_flash as w
 
 
@@ -19,43 +20,79 @@ class Log:
     def flush(self): pass
 
 
+class ScrollableFrame(ttk.Frame):
+    def __init__(self,parent):
+        super().__init__(parent)
+        canvas=tk.Canvas(self,highlightthickness=0)
+        scrollbar=ttk.Scrollbar(self,orient='vertical',command=canvas.yview)
+        canvas.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side='right',fill='y');canvas.pack(side='left',fill='both',expand=True)
+        self.content=ttk.Frame(canvas,padding=12)
+        window=canvas.create_window((0,0),window=self.content,anchor='nw')
+        self.content.bind('<Configure>',lambda event:canvas.configure(scrollregion=canvas.bbox('all')))
+        canvas.bind('<Configure>',lambda event:canvas.itemconfigure(window,width=event.width))
+        def wheel(event):
+            if canvas.winfo_ismapped() and event.widget.winfo_class()!='TCombobox':canvas.yview_scroll(int(-event.delta/120),'units')
+        canvas.bind_all('<MouseWheel>',wheel,add='+')
+
+
 class App:
     def __init__(self, root):
         self.root, self.events, self.busy = root, queue.Queue(), False
         self.session = Session(lambda text:self.events.put(('log', text)))
         root.title('WiOn → WeMo')
-        root.geometry('820x790')
+        root.geometry('850x790')
         root.minsize(740, 700)
         root.protocol('WM_DELETE_WINDOW', self.close)
         outer = ttk.Frame(root, padding=20); outer.pack(fill='both', expand=True)
         ttk.Label(outer, text='WiOn → WeMo', font=('Segoe UI', 21, 'bold')).pack(anchor='w')
         ttk.Label(outer, text='Factory RC-031W / SP-048W · firmware 1.6.3', padding=(0,4,0,10)).pack(anchor='w')
-        self.status = tk.StringVar(value='1 · Connect to the factory plug hotspot, then identify it.')
+        self.status = tk.StringVar(value='Ready · Find a factory WiOn plug to begin.')
         ttk.Label(outer, textvariable=self.status, wraplength=750).pack(anchor='w', pady=(0,10))
         self.values = {key:tk.StringVar(value=value) for key,value in {
             'model':'RC-031W', 'stock_host':'192.168.4.1', 'mac':'', 'ssid':'', 'password':'',
             'repeat':'', 'kit':str(Path(os.environ.get('LOCALAPPDATA', Path.home()))/'wion2wemo'/datetime.datetime.now().strftime('%Y%m%d-%H%M%S')),
             'second':str(Path.home()/'wion2wemo-recovery'/datetime.datetime.now().strftime('%Y%m%d-%H%M%S')/'after-loader.bin'),
             'target_host':''}.items()}
-        factory = ttk.LabelFrame(outer, text='1. Identify the factory plug', padding=10);factory.pack(fill='x', pady=5)
+        notebook=ttk.Notebook(outer);notebook.pack(fill='both',expand=True)
+        automatic_scroll=ScrollableFrame(notebook);advanced_scroll=ScrollableFrame(notebook)
+        automatic=automatic_scroll.content;advanced=advanced_scroll.content
+        notebook.add(automatic_scroll,text='Convert a plug');notebook.add(advanced_scroll,text='Advanced / recovery')
+        self.auto_device=None
+        self.values['factory_ssid']=tk.StringVar(value='')
+        self.auto_summary=tk.StringVar(value='Click Find plug. The app connects, reads its identity, and returns to your original Wi-Fi.')
+        ttk.Label(automatic,text='Find your plug, enter the target Wi-Fi, then convert.',font=('Segoe UI',13,'bold')).pack(anchor='w',pady=(0,12))
+        choice=ttk.Frame(automatic);choice.pack(fill='x')
+        self.factory_choice=ttk.Combobox(choice,textvariable=self.values['factory_ssid'],state='readonly')
+        self.factory_choice.pack(side='left',fill='x',expand=True,padx=(0,8))
+        self.find_button=ttk.Button(choice,text='Find plug',command=self.auto_find);self.find_button.pack(side='left')
+        ttk.Label(automatic,textvariable=self.auto_summary,wraplength=740).pack(anchor='w',pady=12)
+        form=ttk.Frame(automatic);form.pack(fill='x')
+        for row,(label,key) in enumerate([('Model from label','model'),('Target Wi-Fi name','ssid'),('Wi-Fi password','password'),('Repeat password','repeat'),('New private kit folder','kit'),('Second backup file','second')]):
+            self.field(form,label,key,row,secret=key in ('password','repeat'),browse=key in ('kit','second'),choices=('RC-031W','SP-048W') if key=='model' else None)
+        self.empty=tk.BooleanVar(value=False)
+        ttk.Checkbutton(automatic,text='Every outlet is empty; the plug will stay powered.',variable=self.empty).pack(anchor='w',pady=12)
+        self.convert_button=ttk.Button(automatic,text='Connect, build and flash',command=self.auto_convert);self.convert_button.pack(anchor='w',pady=6)
+        ttk.Label(automatic,text='The app handles both Wi-Fi connections, target-network setup and device addresses. Target Wi-Fi must permit local device communication.',wraplength=740).pack(anchor='w',pady=10)
+        ttk.Label(automatic,text='First-time firmware building still requires WSL2, Python/Git in WSL and Docker Desktop integration. The app checks these before changing the plug.',wraplength=740).pack(anchor='w')
+        factory = ttk.LabelFrame(advanced, text='1. Identify the factory plug', padding=10);factory.pack(fill='x', pady=5)
         self.field(factory, 'Model from label', 'model', 0, choices=('RC-031W','SP-048W'))
         self.field(factory, 'Factory address', 'stock_host', 1)
         self.field(factory, 'Confirm station MAC', 'mac', 2)
-        network = ttk.LabelFrame(outer, text='2. Build images · reconnect to internet first', padding=10);network.pack(fill='x', pady=5)
+        network = ttk.LabelFrame(advanced, text='2. Build images · reconnect to internet first', padding=10);network.pack(fill='x', pady=5)
         for row,(label,key) in enumerate([('Target Wi-Fi name','ssid'),('Wi-Fi password','password'),('Repeat password','repeat'),('New private kit folder','kit'),('Second backup file','second')]):
             self.field(network,label,key,row,secret=key in ('password','repeat'),browse=key in ('kit','second'))
         ttk.Label(network, text='Windows builds require WSL2, Python/Git in WSL, and Docker Desktop WSL integration.', wraplength=720).grid(row=5,column=0,columnspan=3,sticky='w',pady=(7,0))
-        finish=ttk.LabelFrame(outer,text='3. Flash and finish',padding=10);finish.pack(fill='x',pady=5)
+        finish=ttk.LabelFrame(advanced,text='3. Flash and finish',padding=10);finish.pack(fill='x',pady=5)
         self.field(finish,'Verified loader address','target_host',0)
-        self.empty=tk.BooleanVar(value=False)
         ttk.Checkbutton(finish,text='Every outlet is empty; leave the plug powered.',variable=self.empty).grid(row=1,column=0,columnspan=3,sticky='w',pady=5)
         ttk.Label(finish,text='After loader installation, reconnect to the target network and find its address by station MAC.',wraplength=720).grid(row=2,column=0,columnspan=3,sticky='w')
-        actions=ttk.Frame(outer);actions.pack(fill='x',pady=10)
+        actions=ttk.Frame(advanced);actions.pack(fill='x',pady=10)
         self.buttons=[]
         for label,action in [('Identify',self.identify),('Build images',self.build),('Install loader',self.loader),('Finish / verify',self.finish),('Open kit…',self.open_kit)]:
             b=ttk.Button(actions,text=label,command=action);b.pack(side='left',padx=(0,5));self.buttons.append(b)
         self.bar=ttk.Progressbar(outer,mode='indeterminate');self.bar.pack(fill='x')
-        self.log=scrolledtext.ScrolledText(outer,height=7,state='disabled',wrap='word');self.log.pack(fill='both',expand=True,pady=8)
+        self.log=scrolledtext.ScrolledText(outer,height=5,state='disabled',wrap='word');self.log.pack(fill='both',expand=True,pady=8)
         ttk.Label(outer,text='Recovery copies are post-loader. Prefer a second disk. Interrupted boot changes can require wired recovery.',wraplength=750).pack(anchor='w')
         self.refresh();root.after(100,self.poll)
 
@@ -77,9 +114,9 @@ class App:
 
     def values_copy(self):return {k:v.get() for k,v in self.values.items()}
 
-    def work(self,action):
+    def work(self,action,automatic=False):
         if self.busy:return
-        self.busy=True;self.refresh();self.bar.start()
+        self.busy=True;self.automatic_operation=automatic;self.refresh();self.bar.start()
         def worker():
             try:
                 with contextlib.redirect_stdout(Log(self.events)):
@@ -89,6 +126,23 @@ class App:
                 self.events.put(('error',str(error) if isinstance(error,w.Rejected) else type(error).__name__+'; inspect the private kit and journal. No automatic retry.'))
             finally:self.events.put(('done',None))
         threading.Thread(target=worker,daemon=False).start()
+
+    def auto_find(self):
+        selected=self.values['factory_ssid'].get() or None
+        def action():self.events.put(('auto-found',find_factory(selected,lambda text:self.events.put(('auto-progress',text)))))
+        self.work(action,automatic=True)
+
+    def auto_convert(self):
+        values=self.values_copy();empty=self.empty.get();device=self.auto_device
+        if not device or values['factory_ssid']!=device['factory_ssid']:
+            messagebox.showerror('Find the plug first','Choose the factory plug and click Find plug before converting.');return
+        if not empty:messagebox.showerror('Empty outlets required','Unplug every load and check the empty-outlet box first.');return
+        if not messagebox.askyesno('Convert this WiOn plug',device['factory_ssid']+' · '+values['model']+'\nStation MAC '+device['station_mac']+'\n\nConnect, configure target Wi-Fi, build images and replace firmware? Keep the plug powered and empty.'):return
+        def action():
+            workflow=AutomaticSetup(device,lambda text:self.events.put(('auto-progress',text)))
+            result=workflow.run(values['model'],values['ssid'],values['password'],values['repeat'],values['kit'],values['second'],empty)
+            self.events.put(('auto-complete',result))
+        self.work(action,automatic=True);self.values['password'].set('');self.values['repeat'].set('')
 
     def identify(self):
         v=self.values_copy()
@@ -123,14 +177,31 @@ class App:
         self.work(action)
 
     def refresh(self):
+        self.find_button.configure(state='disabled' if self.busy else 'normal')
+        self.convert_button.configure(state='normal' if not self.busy and self.auto_device else 'disabled')
         phases=[{'new','identified'},{'identified'},{'ready'},{'loader','verify'},{'new','identified','blocked','ready','loader','verify','done'}]
         for button,allowed in zip(self.buttons,phases):button.configure(state='normal' if not self.busy and self.session.phase in allowed else 'disabled')
 
     def poll(self):
         while not self.events.empty():
             kind,value=self.events.get()
-            if kind=='log':
+            if kind=='auto-progress':
+                self.status.set(value)
                 self.log.configure(state='normal');self.log.insert('end',value+'\n');self.log.see('end');self.log.configure(state='disabled')
+            elif kind=='log':
+                self.log.configure(state='normal');self.log.insert('end',value+'\n');self.log.see('end');self.log.configure(state='disabled')
+            elif kind=='auto-found':
+                self.factory_choice.configure(values=[x['ssid'] for x in value['choices']])
+                if value['needs_selection']:
+                    self.auto_device=None;self.status.set('Choose a factory hotspot, then click Find plug again.')
+                else:
+                    self.auto_device=value;self.values['factory_ssid'].set(value['factory_ssid']);self.values['mac'].set(value['station_mac'])
+                    if not self.values['ssid'].get():self.values['ssid'].set(value.get('original_ssid',''))
+                    self.auto_summary.set(value['factory_ssid']+' · firmware '+value['info']['firmware']+' · station '+value['station_mac'])
+                    self.status.set('Plug identified · enter target Wi-Fi and convert.')
+            elif kind=='auto-complete':
+                self.auto_device=None
+                self.status.set('Tasmota verified · computer network restored.' if value['computer_network_restored'] else 'Plug verified · computer Wi-Fi needs attention; see the log.')
             elif kind=='identity':
                 self.values['mac'].set(value.get('station_mac_candidate',value['mac']))
                 self.status.set('Identified '+value['identity']+' · review the model and station MAC, then build.')
@@ -144,7 +215,7 @@ class App:
                           'loader':'Loader handoff · reconnect to target network, enter verified address, then Finish.',
                           'done':'Tasmota verified · test physical button and OFF after a cold power cycle.',
                           'verify':'Previous boot change recorded · Finish will verify only.'}
-                if self.session.phase in messages:self.status.set(messages[self.session.phase])
+                if not self.automatic_operation and self.session.phase in messages:self.status.set(messages[self.session.phase])
         self.root.after(100,self.poll)
 
     def close(self):
@@ -154,9 +225,21 @@ class App:
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--smoke-test',action='store_true');args=parser.parse_args()
-    root=tk.Tk();App(root)
-    if args.smoke_test:root.after(800,root.destroy)
-    root.mainloop()
+    lock=None;kernel=None
+    if os.name=='nt':
+        import ctypes
+        kernel=ctypes.WinDLL('kernel32',use_last_error=True)
+        kernel.CreateMutexW.argtypes=[ctypes.c_void_p,ctypes.c_int,ctypes.c_wchar_p];kernel.CreateMutexW.restype=ctypes.c_void_p
+        kernel.CloseHandle.argtypes=[ctypes.c_void_p]
+        lock=kernel.CreateMutexW(None,False,'Local\\WiOn2WeMo-AutoSetup')
+        if ctypes.get_last_error()==183:
+            root=tk.Tk();root.withdraw();messagebox.showerror('Already running','Another WiOn2WeMo window is already running.');root.destroy();kernel.CloseHandle(lock);return
+    try:
+        root=tk.Tk();App(root)
+        if args.smoke_test:root.after(800,root.destroy)
+        root.mainloop()
+    finally:
+        if lock:kernel.CloseHandle(lock)
 
 
 if __name__=='__main__':main()

@@ -42,7 +42,7 @@ The builder prompts for destination SSID and twice for its password with termina
 
 For a provisioned plug, use its actual current address for `--stock-host` and the verified destination address for `--target-host`. Use `--model SP-048W` only for that hardware. Both reviewed models have passed the packaged staged conversion; the `setup` orchestration remains offline-tested.
 
-An optional `--cache /PATH/TO/ESPHOME_CACHE` reuses a suitable writable dependency cache. Do not change permissions on shared/read-only caches just to force a build. The PlatformIO core cache stays package-local.
+An optional `--cache /PATH/TO/ESPHOME_CACHE` reuses a suitable writable dependency cache. Do not change permissions on shared/read-only caches just to force a build. The PlatformIO core cache stays package-local. `--tasmota-cache /TRUSTED/PRIOR/Tasmota/.platformio` can seed only public `packages` and `platforms` into the new kit to avoid repeating downloads; old settings, headers and firmware are not copied. Both cache options are also accepted by `setup`. Use caches from a trusted matching build.
 
 ## Build pipeline and formats
 

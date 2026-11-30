@@ -280,7 +280,7 @@ def save_backups(data, first, second):
     return digest(data)
 
 
-def finish(bridge, profile, images, first, second, journal, bank=None):
+def finish(bridge, profile, images, first, second, journal, bank=None, final_locator=None):
     info = wait_bridge(bridge, profile['mac'])
     require(not info.get('stage_ready'), 'Already staged: inspect manually; no automatic commit')
     backup = bridge.request('/backup', timeout=90)
@@ -312,15 +312,19 @@ def finish(bridge, profile, images, first, second, journal, bank=None):
     result = bridge.request('/commit', data=b'', headers={'X-Backup-SHA256': sha}, timeout=20)
     require(result == b'boot committed; staged copy will run on reset', 'Commit response ambiguous')
     journal('commit_acknowledged')
-    verify_tasmota(profile, journal)
+    verify_tasmota(profile, journal, locator=final_locator)
 
 
-def verify_tasmota(profile, journal, timeout=150):
+def verify_tasmota(profile, journal, timeout=150, locator=None):
     host = profile['target_host']
     auth = base64.b64encode(('admin:'+profile['web_password']).encode()).decode()
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     deadline = time.monotonic()+timeout
     while time.monotonic() < deadline:
+        if locator is not None:
+            try:host=locator(profile)
+            except (OSError,Rejected):
+                time.sleep(1);continue
         try:
             url = 'http://'+host+'/cm?'+urllib.parse.urlencode({'cmnd':'Status 5'})
             req = urllib.request.Request(url, headers={'Authorization':'Basic '+auth,
@@ -331,6 +335,7 @@ def verify_tasmota(profile, journal, timeout=150):
             time.sleep(2)
             continue
         require(mac(info['Mac']) == profile['mac'], 'Final Tasmota MAC mismatch')
+        profile['target_host']=host
         journal('tasmota_verified', ip=info['IPAddress'], mac=info['Mac'])
         return
     raise Rejected('No verified Tasmota response yet. Check target network; do not replay stock conversion.')
@@ -359,7 +364,7 @@ def load_package(directory):
     return directory, profile, images
 
 
-def main(argv=None):
+def main(argv=None, final_locator=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == 'setup':
         from wizard import main as setup
@@ -427,7 +432,8 @@ def main(argv=None):
             print('Loader installed. Reconnect to destination network, correct target_host if needed, then resume.')
             return 0
     finish(Bridge(profile['target_host'], profile['bridge_key']), profile,
-           images, first, second, journal, bank)
+           images, first, second, journal, bank, final_locator=final_locator)
+    private_json(directory/'profile-private.json',profile)
     print('Tasmota verified. Backups are post-loader, not pristine factory dumps. Test the physical outlet/button.')
     return 0
 

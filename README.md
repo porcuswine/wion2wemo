@@ -15,7 +15,7 @@ Keep all outlets empty during conversion and hardware checks. Backups are taken 
 
 ## Windows desktop app
 
-The [Windows GUI preview](docs/windows.md) provides identification, target Wi-Fi entry, building, loader installation and finish/resume controls. New builds use WSL2/Docker; native Windows handles plug networking. Live Windows hardware operation remains untested.
+The [Windows GUI preview](docs/windows.md) now handles factory-hotspot connection, target-network provisioning, automatic address discovery, building and flashing from its main screen. New builds use WSL2/Docker. Live Windows Wi-Fi hardware operation remains untested; the advanced tab keeps manual recovery controls.
 
 ## One-command setup
 

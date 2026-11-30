@@ -1,0 +1,85 @@
+"""Exact-target WiOn stock discovery and Wi-Fi provisioning; no relay/firmware commands."""
+import datetime
+import ipaddress
+import secrets
+import socket
+import struct
+import time
+import wion_flash as w
+
+
+def udp_socket(local_ip,index,port=8900):
+    sock=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+    try:
+        sock.setsockopt(socket.SOL_SOCKET,socket.SO_BROADCAST,1)
+        if hasattr(socket,'IP_UNICAST_IF'):sock.setsockopt(socket.IPPROTO_IP,socket.IP_UNICAST_IF,struct.pack('!I',index))
+        elif __import__('os').name=='nt':sock.setsockopt(socket.IPPROTO_IP,31,struct.pack('!I',index))
+        sock.bind((local_ip,port));sock.settimeout(.4)
+        return sock
+    except Exception:sock.close();raise
+
+
+def discover(local_ip,index,identity,destination,timeout=12):
+    packet=bytearray(128);now=datetime.datetime.now()
+    struct.pack_into('<HBBL',packet,24,now.year,now.month,now.day,now.hour*3600+now.minute*60+now.second)
+    with udp_socket(local_ip,index) as sock:
+        deadline=time.monotonic()+timeout;next_send=0
+        while time.monotonic()<deadline:
+            if time.monotonic()>=next_send:
+                for port in (25,5888):sock.sendto(packet,(destination,port))
+                next_send=time.monotonic()+2
+            try:data,peer=sock.recvfrom(4096)
+            except socket.timeout:continue
+            if len(data)!=struct.calcsize(w.DISCOVERY):continue
+            try:info=w.parse_discovery(data)
+            except (ValueError,w.Rejected):continue
+            if info['identity']!=identity:continue
+            w.require(info['firmware']=='1.6.3','Unsupported stock firmware')
+            w.require(ipaddress.ip_address(peer[0]).is_private,'Unexpected stock network address')
+            return peer[0],data,info
+    raise w.Rejected('The selected stock plug did not answer. Target Wi-Fi must allow local device communication.')
+
+
+def control_packet(body,command,sequence,client,size):
+    packet=bytearray(128);struct.pack_into('<IHHH',packet,0,command,0,sequence,size)
+    for dest,src,length in ((10,0,6),(16,6,32),(48,38,32),(80,70,32)):packet[dest:dest+length]=body[src:src+length]
+    struct.pack_into('<II',packet,112,0,int(time.time()*1000)&0xffffffff)
+    struct.pack_into('<I',packet,124,client)
+    return bytes(packet)
+
+
+def correlated(reply,request):
+    return len(reply)>=128 and all(reply[a:b]==request[a:b] for a,b in ((0,4),(6,8),(16,48),(80,112),(116,120),(124,128)))
+
+
+def wifi_body(original,ssid,password):
+    w.require(len(original)==364,'Invalid stock settings extent')
+    ssid_bytes=ssid.encode('utf-8');password_bytes=password.encode('utf-8')
+    w.require(1<=len(ssid_bytes)<=32 and 8<=len(password_bytes)<=63,'Invalid target Wi-Fi settings')
+    w.require(b'\0' not in ssid_bytes+password_bytes,'Wi-Fi settings contain NUL')
+    output=bytearray(original)
+    output[116:180]=ssid_bytes.ljust(64,b'\0');output[180:244]=password_bytes.ljust(64,b'\0')
+    w.require(output[:116]==original[:116] and output[244:]==original[244:],'Non-Wi-Fi stock settings changed')
+    return bytes(output)
+
+
+def provision(local_ip,index,identity,ssid,password):
+    host,description,info=discover(local_ip,index,identity,'192.168.4.1')
+    w.require(host=='192.168.4.1','Not connected to the selected factory hotspot')
+    initial=bytearray(364)
+    for dest,src,length in ((0,4,6),(6,10,32),(38,42,32),(70,74,32)):initial[dest:dest+length]=description[src:src+length]
+    sequence=secrets.randbelow(30000)+1;client=secrets.randbelow(0x7ffffffe)+1
+    request=control_packet(initial,327685,sequence,client,0)
+    with udp_socket(local_ip,index) as sock:
+        sock.sendto(request,(host,80));deadline=time.monotonic()+5;reply=None
+        while time.monotonic()<deadline:
+            try:packet,peer=sock.recvfrom(4096)
+            except socket.timeout:continue
+            if peer[0]==host and correlated(packet,request):reply=packet;break
+        w.require(reply is not None and len(reply)==492 and struct.unpack_from('<HH',reply,4)[0]==0 and struct.unpack_from('<H',reply,8)[0]==364,'Correlated stock settings read failed')
+        body=reply[128:];prepared=wifi_body(body,ssid,password)
+        # Exactly one settings write, with all non-Wi-Fi bytes preserved.
+        frame=control_packet(prepared,327684,sequence+1,client,364)+prepared
+        sock.sendto(frame,(host,80))
+    return {'identity':identity,'settings_write_count':1,'only_wifi_slots_changed':True,
+            'firmware_commands_sent':False,'relay_commands_sent':False}

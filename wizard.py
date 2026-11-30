@@ -25,7 +25,10 @@ def run(arguments):
 
 
 def main(argv=None):
-    argparse.ArgumentParser(description=__doc__).parse_args(argv)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--cache', help='Existing ESPHome dependency cache')
+    parser.add_argument('--tasmota-cache', help='Trusted prior Tasmota .platformio public dependency cache')
+    options = parser.parse_args(argv)
     print('WiOn factory → Tasmota/WeMo setup. Requires Python, Git and running Docker.')
     print('Supports reviewed RC-031W/SP-048W firmware 1.6.3 only. Keep all outlets empty.')
     print('Builds contain Wi-Fi credentials. Recovery dumps are post-loader, not pristine factory images.')
@@ -49,8 +52,11 @@ def main(argv=None):
     w.require(second != first and kit not in second.parents, 'Second backup must be outside the kit')
     print('Two copies on one disk do not protect against disk failure.')
     input('Reconnect to internet access for the build, then press Enter (leave the plug powered). ')
-    run(['prepare', '--directory', str(kit), '--model', model, '--mac', station,
-         '--stock-mac', info['mac'], '--stock-host', stock_host, '--target-host', 'pending.invalid'])
+    build = ['prepare', '--directory', str(kit), '--model', model, '--mac', station,
+             '--stock-mac', info['mac'], '--stock-host', stock_host, '--target-host', 'pending.invalid']
+    for name in ('cache', 'tasmota_cache'):
+        if getattr(options, name):build.extend(['--'+name.replace('_','-'), getattr(options,name)])
+    run(build)
     run(['check', '--package', str(kit)])
     common = ['--package', str(kit), '--backup', str(first), '--second-backup', str(second)]
     run(['convert', *common])

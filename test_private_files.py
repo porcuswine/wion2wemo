@@ -28,3 +28,12 @@ class TestPrivacy(unittest.TestCase):
             self.assertTrue(p.check_private(f))
             subprocess.run(['icacls.exe',str(f),'/grant','*S-1-1-0:R'],capture_output=True,check=True)
             self.assertFalse(p.check_private(f))
+
+    def test_existing_directory_permissions_are_not_rewritten(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            directory=Path(folder)
+            with patch.object(p.os,'name','nt'),patch.object(p,'Path',return_value=directory), \
+                 patch.object(p,'check_private',return_value=False),patch.object(p.subprocess,'run') as run:
+                with self.assertRaises(OSError):p.private_directory(directory)
+                run.assert_not_called()
