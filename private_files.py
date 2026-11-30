@@ -19,10 +19,8 @@ def windows_sid():
     return sid
 
 
-def check_private(path):
+def windows_acl(path):
     path = Path(path)
-    if os.name != 'nt':
-        return path.exists() and stat.S_IMODE(path.stat().st_mode) & 0o077 == 0
     script = r"""$ErrorActionPreference='Stop';
 $p=[Console]::In.ReadToEnd()|ConvertFrom-Json;
 $a=if([System.IO.Directory]::Exists($p.path)){[System.IO.Directory]::GetAccessControl($p.path)}else{[System.IO.File]::GetAccessControl($p.path)};
@@ -35,7 +33,14 @@ $r=@($a.GetAccessRules($true,$true,[System.Security.Principal.SecurityIdentifier
                             input=json.dumps({'path':str(path.resolve())}), capture_output=True, text=True, env=environment)
     if result.returncode:
         raise OSError('Windows ACL inspection failed: '+result.stderr.strip())
-    acl = json.loads(result.stdout)
+    return json.loads(result.stdout)
+
+
+def check_private(path):
+    path = Path(path)
+    if os.name != 'nt':
+        return path.exists() and stat.S_IMODE(path.stat().st_mode) & 0o077 == 0
+    acl = windows_acl(path)
     sid = windows_sid()
     allowed = {sid, 'S-1-5-18', 'S-1-5-32-544'}
     return acl['owner'] in {sid, 'S-1-5-32-544'} and set(acl['allow']) <= allowed
@@ -50,7 +55,7 @@ def private_directory(path):
                         '/grant:r', '*'+sid+':(OI)(CI)F'],
                        capture_output=True, check=True)
         if not check_private(path):
-            raise OSError('Directory has additional Windows access rules; choose a new private directory')
+            raise OSError('Directory has additional Windows access rules: '+json.dumps(windows_acl(path))+'; current SID '+sid)
     elif not check_private(path):
         raise OSError('Choose a private directory (POSIX mode 700)')
     return path
