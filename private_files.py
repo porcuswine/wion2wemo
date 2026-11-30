@@ -29,8 +29,10 @@ $a=Get-Acl -LiteralPath $p.path;
 $o=$a.GetOwner([System.Security.Principal.SecurityIdentifier]).Value;
 $r=@($a.Access|Where-Object {$_.AccessControlType -eq 'Allow'}|ForEach-Object {$_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value});
 @{owner=$o;allow=$r}|ConvertTo-Json -Compress"""
+    environment = dict(os.environ)
+    environment.pop('PSModulePath', None)
     result = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', script],
-                            input=json.dumps({'path':str(path.resolve())}), capture_output=True, text=True)
+                            input=json.dumps({'path':str(path.resolve())}), capture_output=True, text=True, env=environment)
     if result.returncode:
         raise OSError('Windows ACL inspection failed: '+result.stderr.strip())
     acl = json.loads(result.stdout)
