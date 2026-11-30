@@ -42,7 +42,8 @@ def check_private(path):
         return path.exists() and stat.S_IMODE(path.stat().st_mode) & 0o077 == 0
     acl = windows_acl(path)
     sid = windows_sid()
-    allowed = {sid, 'S-1-5-18', 'S-1-5-32-544'}
+    # OWNER RIGHTS grants permissions only to the separately validated owner.
+    allowed = {sid, 'S-1-5-18', 'S-1-5-32-544', 'S-1-3-4'}
     return acl['owner'] in {sid, 'S-1-5-32-544'} and set(acl['allow']) <= allowed
 
 
