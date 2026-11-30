@@ -22,7 +22,7 @@ class TestWizard(unittest.TestCase):
             if args[0] == fail or (fail == 'loader' and '--loader-only' in args):
                 raise w.Rejected('test stop')
             if args[0] == 'prepare':
-                kit.mkdir()
+                kit.mkdir(mode=0o700)
                 w.private_json(kit/'profile-private.json', {'target_host':'pending.invalid'})
         info = {'firmware':'1.6.3','identity':'ECO-78000001','mac':'3a:2b:78:00:00:01',
                 'station_mac_candidate':'38:2b:78:00:00:01'}

@@ -166,7 +166,7 @@ class TestConverter(unittest.TestCase):
             a,b=Path(folder)/'one/backup.bin',Path(folder)/'two/backup.bin'
             data=bytes(w.FLASH)
             self.assertEqual(w.save_backups(data,a,b),w.digest(data))
-            self.assertEqual(a.stat().st_mode&0o777,0o600)
+            self.assertTrue(w.check_private(a))
             self.assertEqual(b.read_bytes(),data)
             with self.assertRaises(FileExistsError):w.save_backups(data,a,b)
             with self.assertRaises(w.Rejected):w.save_backups(data,a,a)

@@ -13,12 +13,12 @@ from pathlib import Path
 import re
 import secrets
 import socket
-import stat
 import struct
 import sys
 import time
 import urllib.parse
 import urllib.request
+from private_files import check_private, private_directory
 
 LIMIT = 0x7B000
 FLASH = 0x100000
@@ -40,9 +40,12 @@ def digest(data):
 
 def private_json(path, value):
     path = Path(path)
-    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    private_directory(path.parent)
+    if os.name == 'nt' and path.exists():
+        require(check_private(path), 'Existing file has additional Windows access rules')
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    os.fchmod(fd, 0o600)
+    if os.name != 'nt':
+        os.fchmod(fd, 0o600)
     with os.fdopen(fd, 'w') as handle:
         json.dump(value, handle, indent=2)
         handle.write('\n')
@@ -267,7 +270,7 @@ def save_backups(data, first, second):
     paths = [Path(first).expanduser().resolve(), Path(second).expanduser().resolve()]
     require(paths[0] != paths[1], 'Two distinct backup paths are required')
     for path in paths:
-        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        private_directory(path.parent)
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, 'wb') as handle:
             handle.write(data)
@@ -336,8 +339,8 @@ def verify_tasmota(profile, journal, timeout=150):
 def load_package(directory):
     directory = Path(directory).expanduser().resolve()
     path = directory/'profile-private.json'
-    require(path.is_file() and stat.S_IMODE(path.stat().st_mode) & 0o077 == 0,
-            'Profile must exist and be owner-only (chmod 600)')
+    require(path.is_file() and check_private(path),
+            'Profile must exist and be private to its owner (POSIX mode 600 or restricted Windows ACL)')
     profile = json.loads(path.read_text())
     require(profile['schema'] == 1 and profile['model'] in ['RC-031W', 'SP-048W'], 'Unsupported package')
     profile['mac'] = mac(profile['mac'])
@@ -403,7 +406,7 @@ def main(argv=None):
     first, second = [Path(p).expanduser().resolve() for p in [args.backup, args.second_backup]]
     require(first != second and not first.exists() and not second.exists(), 'Use two new, distinct backup paths')
     for p in [first, second]:
-        p.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        private_directory(p.parent)
         require(os.access(p.parent, os.W_OK), 'Backup destination not writable')
     entries = []
     path = directory/('journal-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+secrets.token_hex(3)+'.json')

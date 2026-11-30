@@ -16,7 +16,7 @@ IMAGE = 'ghcr.io/esphome/esphome@sha256:4a918585150e95e7675be84a347384ff308fde1b
 COMMIT = '1c2173927cdf1be61759bcc3b064b9511a18e5d7'
 
 
-def main():
+def main(argv=None, credentials=None):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--directory', required=True)
     cli.add_argument('--model', required=True, choices=['RC-031W','SP-048W'])
@@ -26,16 +26,17 @@ def main():
     cli.add_argument('--target-host', required=True, help='Reachable IP/DNS name after joining destination Wi-Fi')
     cli.add_argument('--ssid', help='Destination Wi-Fi; prompts if omitted')
     cli.add_argument('--cache', help='Existing ESPHome cache directory; defaults to package/cache')
-    args = cli.parse_args()
+    args = cli.parse_args(argv)
     address = mac(args.mac)
     advertised_mac = mac(args.stock_mac) if args.stock_mac else address
     for host in [args.stock_host, args.target_host]:
         require(bool(__import__('re').fullmatch('[A-Za-z0-9.-]+', host)), 'Use IP/DNS names, not URLs')
-    ssid = args.ssid or input('Destination Wi-Fi name: ')
-    password = getpass.getpass('Destination Wi-Fi password (hidden): ')
+    ssid = credentials[0] if credentials is not None else args.ssid or input('Destination Wi-Fi name: ')
+    password = credentials[1] if credentials is not None else getpass.getpass('Destination Wi-Fi password (hidden): ')
     require(1 <= len(ssid.encode()) <= 32, 'Wi-Fi name must be 1..32 UTF-8 bytes')
     require(8 <= len(password.encode()) <= 63, 'WPA2 password must be 8..63 bytes')
-    require(getpass.getpass('Repeat Wi-Fi password: ') == password, 'Passwords differ')
+    if credentials is None:
+        require(getpass.getpass('Repeat Wi-Fi password: ') == password, 'Passwords differ')
     p = Path(args.directory).expanduser().resolve()
     require(not p.exists(), 'Use a new package directory; existing packages are not overwritten')
     repo = next((parent for parent in Path(__file__).resolve().parents

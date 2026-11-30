@@ -22,3 +22,7 @@ profile*.json
 journal*.json
 build-meta.json
 *.pid
+
+build/
+dist/
+*.spec

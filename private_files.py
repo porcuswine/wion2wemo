@@ -1,0 +1,52 @@
+"""Private-file checks for POSIX modes and native Windows ACLs."""
+import csv
+import io
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+
+
+def windows_sid():
+    result = subprocess.run(['whoami.exe', '/user', '/fo', 'csv', '/nh'],
+                            capture_output=True, text=True, check=True)
+    rows = list(csv.reader(io.StringIO(result.stdout)))
+    sid = rows[0][-1] if len(rows) == 1 else ''
+    if not re.fullmatch(r'S-1-5-[0-9-]+', sid):
+        raise OSError('Cannot establish current Windows identity')
+    return sid
+
+
+def check_private(path):
+    path = Path(path)
+    if os.name != 'nt':
+        return path.exists() and stat.S_IMODE(path.stat().st_mode) & 0o077 == 0
+    script = r"""$ErrorActionPreference='Stop';
+$p=[Console]::In.ReadToEnd()|ConvertFrom-Json;
+$a=Get-Acl -LiteralPath $p;
+$o=$a.GetOwner([System.Security.Principal.SecurityIdentifier]).Value;
+$r=@($a.Access|Where-Object {$_.AccessControlType -eq 'Allow'}|ForEach-Object {$_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value});
+@{owner=$o;allow=$r}|ConvertTo-Json -Compress"""
+    result = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', script],
+                            input=json.dumps(str(path.resolve())), capture_output=True, text=True, check=True)
+    acl = json.loads(result.stdout)
+    sid = windows_sid()
+    allowed = {sid, 'S-1-5-18', 'S-1-5-32-544'}
+    return acl['owner'] in {sid, 'S-1-5-32-544'} and set(acl['allow']) <= allowed
+
+
+def private_directory(path):
+    path = Path(path)
+    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if os.name == 'nt':
+        sid = windows_sid()
+        subprocess.run(['icacls.exe', str(path.resolve()), '/inheritance:r',
+                        '/grant:r', '*'+sid+':(OI)(CI)F'],
+                       capture_output=True, check=True)
+        if not check_private(path):
+            raise OSError('Directory has additional Windows access rules; choose a new private directory')
+    elif not check_private(path):
+        raise OSError('Choose a private directory (POSIX mode 700)')
+    return path

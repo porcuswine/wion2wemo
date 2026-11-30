@@ -13,6 +13,10 @@ The converter uses the factory updater to install a temporary loader, verifies r
 
 Keep all outlets empty during conversion and hardware checks. Backups are taken **after** installing the loader, not before any modification. A failed boot transition may require wired recovery.
 
+## Windows desktop app
+
+The [Windows GUI preview](docs/windows.md) provides identification, target Wi-Fi entry, building, loader installation and finish/resume controls. New builds use WSL2/Docker; native Windows handles plug networking. Live Windows hardware operation remains untested.
+
 ## One-command setup
 
 ```bash
