@@ -25,12 +25,14 @@ def check_private(path):
         return path.exists() and stat.S_IMODE(path.stat().st_mode) & 0o077 == 0
     script = r"""$ErrorActionPreference='Stop';
 $p=[Console]::In.ReadToEnd()|ConvertFrom-Json;
-$a=Get-Acl -LiteralPath $p;
+$a=Get-Acl -LiteralPath $p.path;
 $o=$a.GetOwner([System.Security.Principal.SecurityIdentifier]).Value;
 $r=@($a.Access|Where-Object {$_.AccessControlType -eq 'Allow'}|ForEach-Object {$_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value});
 @{owner=$o;allow=$r}|ConvertTo-Json -Compress"""
     result = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', script],
-                            input=json.dumps(str(path.resolve())), capture_output=True, text=True, check=True)
+                            input=json.dumps({'path':str(path.resolve())}), capture_output=True, text=True)
+    if result.returncode:
+        raise OSError('Windows ACL inspection failed: '+result.stderr.strip())
     acl = json.loads(result.stdout)
     sid = windows_sid()
     allowed = {sid, 'S-1-5-18', 'S-1-5-32-544'}
