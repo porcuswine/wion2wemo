@@ -217,15 +217,18 @@ class TestConverter(unittest.TestCase):
 
     def test_builder_refuses_private_outputs_in_git_checkout(self):
         import prepare
-        output=Path(prepare.__file__).resolve().parent/'unittest-private-kit-never-created'
-        self.assertFalse(output.exists())
-        arguments=['prepare.py','--directory',str(output),'--model','RC-031W',
-                   '--mac','38:2b:78:00:00:01','--stock-host','192.168.4.1',
-                   '--target-host','pending.invalid','--ssid','test-only']
-        with patch.object(prepare.sys,'argv',arguments),\
-             patch.object(prepare.getpass,'getpass',return_value='placeholder-pass'):
-            with self.assertRaisesRegex(w.Rejected,'outside the Git checkout'):prepare.main()
-        self.assertFalse(output.exists())
+        with tempfile.TemporaryDirectory() as folder:
+            checkout=Path(folder)/'checkout';checkout.mkdir();(checkout/'.git').mkdir()
+            output=checkout/'private-kit'
+            arguments=['prepare.py','--directory',str(output),'--model','RC-031W',
+                       '--mac','38:2b:78:00:00:01','--stock-host','192.168.4.1',
+                       '--target-host','pending.invalid','--ssid','test-only']
+            with patch.object(prepare,'__file__',str(checkout/'prepare.py')),\
+                 patch.object(prepare.sys,'argv',arguments),\
+                 patch.object(prepare.getpass,'getpass',return_value='placeholder-pass'),\
+                 patch.object(prepare.subprocess,'run',side_effect=AssertionError('No subprocess permitted')):
+                with self.assertRaisesRegex(w.Rejected,'outside the Git checkout'):prepare.main()
+            self.assertFalse(output.exists())
 
     def test_dry_run_has_no_network(self):
         with tempfile.TemporaryDirectory() as folder:
