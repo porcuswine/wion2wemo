@@ -40,7 +40,7 @@ python3 wion_flash.py prepare \
 
 The builder prompts for destination SSID and twice for its password with terminal echo hidden. `--ssid "NETWORK_NAME"` optionally supplies the SSID. There is no password command-line argument; run interactively for hidden entry.
 
-For a provisioned plug, use its actual current address for `--stock-host` and the verified destination address for `--target-host`. Use `--model SP-048W` only for that hardware, with its separate live-test limitation in mind.
+For a provisioned plug, use its actual current address for `--stock-host` and the verified destination address for `--target-host`. Use `--model SP-048W` only for that hardware. Both reviewed models have passed the packaged staged conversion; the `setup` orchestration remains offline-tested.
 
 An optional `--cache /PATH/TO/ESPHOME_CACHE` reuses a suitable writable dependency cache. Do not change permissions on shared/read-only caches just to force a build. The PlatformIO core cache stays package-local.
 

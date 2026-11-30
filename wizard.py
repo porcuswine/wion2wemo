@@ -33,7 +33,7 @@ def main(argv=None):
     model = ask('Model from physical label', 'RC-031W').upper()
     w.require(model in ('RC-031W', 'SP-048W'), 'Unsupported model')
     if model == 'SP-048W':
-        confirm('Packaged SP-048W path has not been separately live-tested; proceed?')
+        confirm('Confirm the physical SP-048W label and that you want to convert this outdoor strip?')
     input('Connect to the factory plug hotspot/network, then press Enter. ')
     stock_host = ask('Factory plug address', '192.168.4.1')
     _, _, info = w.discover(stock_host)

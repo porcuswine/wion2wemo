@@ -7,7 +7,7 @@ The converter uses the factory updater to install a temporary loader, verifies r
 ## Supported hardware and status
 
 - Live-tested: **WiOn RC-031W, factory firmware 1.6.3, ESP8266EX, 1 MiB flash** → Tasmota 16.0.0 lite. Physical button, direct WeMo on/off, destination Wi-Fi reconnect and OFF after cold power-up passed.
-- The related **SP-048W/1.6.3** uses the reviewed mapping and earlier loader transition; this packaged direct-to-Tasmota path has not been separately live-tested on it.
+- Live-tested: **WiOn SP-048W, factory firmware 1.6.3, ESP8266EX, 1 MiB flash** → Tasmota 16.0.0 lite using the packaged staged commands. Physical button, direct WeMo on/off, destination reconnect and OFF after cold power-up passed.
 - Relay GPIO15, button GPIO13; outlet OFF at startup. Other models, versions, flash layouts and ESP8285 variants are unsupported.
 - Alexa discovery/control requires a compatible Echo and permitted local peer traffic. Client isolation can block control. The program does not change router, firewall, HA or Alexa configuration.
 
@@ -21,7 +21,7 @@ python3 wion_flash.py setup
 
 The guided command identifies the plug, asks for target Wi-Fi (password hidden and repeated), builds and validates all three images, then flashes the loader and Tasmota. It asks you to switch computer networks when needed and enter the loader address from your router, matched by station MAC. It keeps running through those handoffs; it does not change Wi-Fi automatically. Python, Git and running Docker must already be installed.
 
-You confirm the physical model, station identity and empty outlets before writes. Private images, keys and two verified recovery copies stay outside the checkout. Prefer a second disk for the second copy. If a step fails, it stops without retrying; inspect the kit and journal and use the documented `resume` procedure when appropriate. Do not restart `setup` on a plug whose loader is already installed.
+The `setup` orchestrator is offline-tested; the live hardware tests used the individual build/convert/resume commands. You confirm the physical model, station identity and empty outlets before writes. Private images, keys and two verified recovery copies stay outside the checkout. Prefer a second disk for the second copy. If a step fails, it stops without retrying; inspect the kit and journal and use the documented `resume` procedure when appropriate. Do not restart `setup` on a plug whose loader is already installed.
 
 ## Requirements and workflow
 
