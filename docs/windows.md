@@ -1,6 +1,6 @@
 # Windows GUI preview
 
-The native desktop app is an early implementation. It uses the same identity, image, chip/layout, two-backup, staging and commit gates as the CLI. No plug is written merely by opening the app or building firmware. Actual Windows-to-plug hardware operation still needs a live test.
+The native desktop app is an early implementation. It uses the same identity, image, chip/layout, two-backup, staging and commit gates as the CLI. No plug is written merely by opening the app or building firmware. The Windows build, native regression suite and source/packaged launch checks passed in [this build](https://github.com/porcuswine/wion2wemo/actions/runs/46527087512). Download the `WiOn2WeMo-Windows-preview` artifact there. Actual Windows-to-plug hardware operation and real WSL builds still need a live test.
 
 ## Run
 

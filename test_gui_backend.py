@@ -81,3 +81,11 @@ class TestGUIBackend(unittest.TestCase):
             g.build_windows(request,kit,lambda text:None)
             for call in run.call_args_list:self.assertNotIn(request['password'],str(call.args))
             self.assertEqual(json.loads(run.call_args_list[0].kwargs['input']),request)
+
+    def test_cli_start_attempt_prevents_another_factory_upload(self):
+        w.private_json(self.directory/'journal-cli.json',[{'phase':'start_requested'}])
+        self.session.load(self.directory)
+        self.assertEqual(self.session.phase,'loader')
+        with patch.object(w,'main') as main:
+            with self.assertRaises(w.Rejected):self.session.install_loader(self.second,True)
+            main.assert_not_called()

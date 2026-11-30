@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 import wion_flash as w
-from private_files import private_directory
+from private_files import private_directory, hidden_process
 
 
 def asset_directory():
@@ -14,7 +14,7 @@ def asset_directory():
 
 def wsl_path(path):
     result = subprocess.run(['wsl.exe', '--exec', 'wslpath', '-a', '-u', str(Path(path).resolve())],
-                            text=True, capture_output=True, check=True)
+                            text=True, capture_output=True, check=True, **hidden_process())
     value = result.stdout.strip()
     w.require(value.startswith('/') and '\n' not in value, 'Invalid WSL path')
     return value
@@ -26,7 +26,7 @@ def build_windows(request, kit, progress):
     private_directory(kit)
     worker = wsl_path(asset_directory()/'build_worker.py')
     result = subprocess.run(['wsl.exe', '--exec', 'python3', '-u', worker],
-                            input=json.dumps(request), capture_output=True, text=True)
+                            input=json.dumps(request), capture_output=True, text=True, **hidden_process())
     # Raw subprocess output is never forwarded: it may contain third-party diagnostics.
     progress('Build worker finished; validating its result.')
     lines = [line[len('WION_BUILT_KIT='):] for line in result.stdout.splitlines()
@@ -35,7 +35,7 @@ def build_windows(request, kit, progress):
     remote = lines[0]
     w.require(remote.startswith('/') and '\n' not in remote, 'Invalid builder output')
     export = subprocess.run(['wsl.exe', '--exec', 'python3', worker, '--export', remote, wsl_path(kit)],
-                            capture_output=True, text=True)
+                            capture_output=True, text=True, **hidden_process())
     w.require(export.returncode == 0, 'Export failed; keep the private Linux build kit for recovery')
     w.load_package(kit)
     progress('Images built and independently validated. Full Linux build retained at '+remote)
@@ -78,7 +78,7 @@ class Session:
         phases = {e['phase'] for e in events}
         # A possibly interrupted upload must never be silently repeated.
         self.phase = ('verify' if 'commit_requested' in phases else
-                      'loader' if 'loader_upload_started' in phases else 'ready')
+                      'loader' if ('start_requested' in phases or 'loader_upload_started' in phases) else 'ready')
         state = directory/'gui-state.json'
         if state.exists() and json.loads(state.read_text()).get('factory_write_attempted'):
             if self.phase == 'ready':

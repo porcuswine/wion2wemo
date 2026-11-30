@@ -9,12 +9,16 @@ import stat
 import subprocess
 
 
+def hidden_process():
+    return {'creationflags':getattr(subprocess,'CREATE_NO_WINDOW',0)} if os.name=='nt' else {}
+
+
 def windows_sid():
     result = subprocess.run(['whoami.exe', '/user', '/fo', 'csv', '/nh'],
-                            capture_output=True, text=True, check=True)
+                            capture_output=True, text=True, check=True, **hidden_process())
     rows = list(csv.reader(io.StringIO(result.stdout)))
     sid = rows[0][-1] if len(rows) == 1 else ''
-    if not re.fullmatch(r'S-1-5-[0-9-]+', sid):
+    if not re.fullmatch(r'S-1-[0-9]+(?:-[0-9]+)+', sid):
         raise OSError('Cannot establish current Windows identity')
     return sid
 
@@ -30,7 +34,7 @@ $r=@($a.GetAccessRules($true,$true,[System.Security.Principal.SecurityIdentifier
     environment = dict(os.environ)
     environment.pop('PSModulePath', None)
     result = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', script],
-                            input=json.dumps({'path':str(path.resolve())}), capture_output=True, text=True, env=environment)
+                            input=json.dumps({'path':str(path.resolve())}), capture_output=True, text=True, env=environment, **hidden_process())
     if result.returncode:
         raise OSError('Windows ACL inspection failed: '+result.stderr.strip())
     return json.loads(result.stdout)
@@ -54,7 +58,7 @@ def private_directory(path):
         sid = windows_sid()
         subprocess.run(['icacls.exe', str(path.resolve()), '/inheritance:r',
                         '/grant:r', '*'+sid+':(OI)(CI)F'],
-                       capture_output=True, check=True)
+                       capture_output=True, check=True, **hidden_process())
         if not check_private(path):
             raise OSError('Directory has additional Windows access rules: '+json.dumps(windows_acl(path))+'; current SID '+sid)
     elif not check_private(path):

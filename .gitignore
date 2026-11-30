@@ -26,3 +26,7 @@ build-meta.json
 build/
 dist/
 *.spec
+restore_secrets.h
+restore-profile*.json
+restore-journal*.json
+*.dmp
