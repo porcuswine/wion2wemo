@@ -25,9 +25,9 @@ def check_private(path):
         return path.exists() and stat.S_IMODE(path.stat().st_mode) & 0o077 == 0
     script = r"""$ErrorActionPreference='Stop';
 $p=[Console]::In.ReadToEnd()|ConvertFrom-Json;
-$a=Get-Acl -LiteralPath $p.path;
+$a=if([System.IO.Directory]::Exists($p.path)){[System.IO.Directory]::GetAccessControl($p.path)}else{[System.IO.File]::GetAccessControl($p.path)};
 $o=$a.GetOwner([System.Security.Principal.SecurityIdentifier]).Value;
-$r=@($a.Access|Where-Object {$_.AccessControlType -eq 'Allow'}|ForEach-Object {$_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value});
+$r=@($a.GetAccessRules($true,$true,[System.Security.Principal.SecurityIdentifier])|Where-Object {$_.AccessControlType -eq 'Allow'}|ForEach-Object {$_.IdentityReference.Value});
 @{owner=$o;allow=$r}|ConvertTo-Json -Compress"""
     environment = dict(os.environ)
     environment.pop('PSModulePath', None)
