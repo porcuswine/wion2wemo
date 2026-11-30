@@ -358,11 +358,15 @@ def load_package(directory):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == 'setup':
+        from wizard import main as setup
+        return setup(argv[1:])
     if argv and argv[0] == 'prepare':
         import subprocess
         return subprocess.call([sys.executable, str(Path(__file__).with_name('prepare.py')), *argv[1:]])
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='action', required=True)
+    sub.add_parser('setup', help='Interactive identify, Wi-Fi prompts, build and guided flash')
     sub.add_parser('prepare', help='Build images for a chosen device and destination Wi-Fi')
     inspect = sub.add_parser('inspect', help='Read-only factory identification')
     inspect.add_argument('--host', required=True)
@@ -428,7 +432,7 @@ def main(argv=None):
 if __name__ == '__main__':
     try:
         raise SystemExit(main())
-    except (Rejected, OSError, ValueError, KeyError) as error:
+    except (Rejected, OSError, ValueError, KeyError, EOFError, KeyboardInterrupt) as error:
         # Exception URLs/response bodies may contain credentials; do not dump them.
         if isinstance(error, Rejected):
             print('STOP: '+str(error), file=sys.stderr)

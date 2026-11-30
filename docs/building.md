@@ -12,6 +12,8 @@ Install Python 3.10+, Git and Docker on macOS/Linux, and start Docker. Allow at 
 
 A Home Assistant installation is not required.
 
+For an interactive build-and-flash session, run `python3 wion_flash.py setup`. The steps below remain available for separate builds and recovery.
+
 ## Identify the plug
 
 ```bash

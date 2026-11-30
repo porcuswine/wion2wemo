@@ -13,6 +13,16 @@ The converter uses the factory updater to install a temporary loader, verifies r
 
 Keep all outlets empty during conversion and hardware checks. Backups are taken **after** installing the loader, not before any modification. A failed boot transition may require wired recovery.
 
+## One-command setup
+
+```bash
+python3 wion_flash.py setup
+```
+
+The guided command identifies the plug, asks for target Wi-Fi (password hidden and repeated), builds and validates all three images, then flashes the loader and Tasmota. It asks you to switch computer networks when needed and enter the loader address from your router, matched by station MAC. It keeps running through those handoffs; it does not change Wi-Fi automatically. Python, Git and running Docker must already be installed.
+
+You confirm the physical model, station identity and empty outlets before writes. Private images, keys and two verified recovery copies stay outside the checkout. Prefer a second disk for the second copy. If a step fails, it stops without retrying; inspect the kit and journal and use the documented `resume` procedure when appropriate. Do not restart `setup` on a plug whose loader is already installed.
+
 ## Requirements and workflow
 
 The flasher uses Python 3.10+ on macOS or Linux, with standard-library modules only. Preparing images also needs Git, Docker and internet access for public dependencies. The pinned build image is linux/amd64; Apple Silicon may use Docker emulation.
@@ -40,4 +50,4 @@ Private kits contain credentials, generated keys, firmware and recovery dumps. K
 python3 -m unittest discover -s . -p 'test_*.py' -v
 ```
 
-Eighteen offline tests cover image integrity/size/banks, AP/station identity, stale handshake replies, timeout-without-upload, backup integrity/privacy, backup-before-commit ordering, loader-only handoff and no-network dry runs. Tests never flash a device.
+Offline tests cover image integrity/size/banks, AP/station identity, stale handshake replies, timeout-without-upload, backup integrity/privacy, backup-before-commit ordering, loader-only handoff and no-network dry runs. Tests never flash a device.
