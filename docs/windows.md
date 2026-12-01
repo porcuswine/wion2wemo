@@ -1,6 +1,6 @@
 # Windows app — prebuilt firmware
 
-**v0.2.2: tested Windows build.** Download the [single executable](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.2). The exact file completed a live outdoor SP-048W conversion, physical button checks, direct WeMo on/off and cold-start OFF verification. Earlier v0.2.0/v0.2.1 downloads remain withdrawn after a Defender report. This file passed the hosted Defender gate and downloaded/opened on the test PC; that is not general antivirus clearance. Leave protections enabled.
+**v0.2.3 adds optional saved Wi-Fi.** Download the [single executable](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.3). Native Windows credential lifecycle/UI tests, packaging and the pre-execution Defender gate passed. Firmware/conversion behavior is unchanged from the physically tested v0.2.2 build. Earlier previews remain withdrawn after the Defender report; hosted scans are not universal antivirus clearance. Keep protections enabled.
 
 Download **WiOn2WeMo.exe** and run it. Python, WSL, Docker, Git and an internet download are **not required**. The executable includes its runtime and the reviewed firmware. It is an unsigned preview; Windows may ask you to allow it to run. Administrator permission is used for temporary Wi-Fi addressing and a narrow local UDP reply rule. Windows may also require location access to scan Wi-Fi.
 

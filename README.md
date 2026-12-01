@@ -1,6 +1,6 @@
 # wion2wemo
 
-**v0.2.2: tested Windows build.** Download the [single executable](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.2). The exact file completed a live outdoor SP-048W conversion, physical button checks, direct WeMo on/off and cold-start OFF verification. Earlier v0.2.0/v0.2.1 downloads remain withdrawn after a Defender report. This file passed the hosted Defender gate and downloaded/opened on the test PC; that is not general antivirus clearance. Leave protections enabled.
+**v0.2.3: optional saved Wi-Fi.** Download the [Windows app](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.3). Save one target network in Windows Credential Manager and reuse it across plugs and app launches, or forget it from the app.83 native Windows tests, packaging checks and the pre-execution Defender gate passed. Firmware is unchanged from the physically tested v0.2.2 build. Earlier v0.2.0/v0.2.1 downloads remain withdrawn after a Defender report; leave protections enabled.
 
 Convert reviewed factory WiOn ESP8266 plugs to a small Tasmota build with local WeMo emulation. Home Assistant is not required.
 
@@ -18,7 +18,7 @@ Keep all outlets empty during conversion and hardware checks. Backups are taken 
 
 ## Windows desktop app
 
-The next version, v0.2.3, adds optional **Save Wi-Fi on this PC** / **Forget saved Wi-Fi**, backed by Windows Credential Manager. Saved details fill in on launch and remain ready between plugs. Each successful automatic conversion gets fresh default recovery paths. Firmware is unchanged from v0.2.2.
+v0.2.3 adds optional **Save Wi-Fi on this PC** / **Forget saved Wi-Fi**, backed by Windows Credential Manager. Saved details fill in on launch and remain ready between plugs. Each successful automatic conversion gets fresh default recovery paths. Firmware is unchanged from v0.2.2.
 
 The [Windows app](docs/windows.md) is self-contained: run the executable, find the plug, enter its name and target Wi-Fi, then Convert. Prebuilt firmware and Python/Tk are included. No WSL, Docker, Python/Git installation, runtime compilation or internet image download is required. The outdoor connected-stock path is physically verified; the advanced tab retains checked recovery controls.
 
