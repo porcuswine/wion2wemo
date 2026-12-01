@@ -1,6 +1,6 @@
 # Windows app — prebuilt firmware
 
-**Earlier previews withdrawn pending antivirus review.** v0.2.1 was reported as Bearfoos.A!ml before opening. An exact-file hosted Defender custom scan found no threats, with cloud reporting off. v0.2.2 is a controlled normal-version-metadata rebuild; firmware/functions remain unchanged. Its new explicit Defender gate precedes packaged execution/upload. User cloud-detection acceptance remains unverified; a successful functional test is not antivirus clearance.
+**v0.2.2: tested Windows build.** Download the [single executable](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.2). The exact file completed a live outdoor SP-048W conversion, physical button checks, direct WeMo on/off and cold-start OFF verification. Earlier v0.2.0/v0.2.1 downloads remain withdrawn after a Defender report. This file passed the hosted Defender gate and downloaded/opened on the test PC; that is not general antivirus clearance. Leave protections enabled.
 
 Download **WiOn2WeMo.exe** and run it. Python, WSL, Docker, Git and an internet download are **not required**. The executable includes its runtime and the reviewed firmware. It is an unsigned preview; Windows may ask you to allow it to run. Administrator permission is used for temporary Wi-Fi addressing and a narrow local UDP reply rule. Windows may also require location access to scan Wi-Fi.
 
@@ -27,7 +27,7 @@ Maintainers build the two bank-specific loaders and small Tasmota once using [th
 
 Signed nonce/HMAC loader and final discovery verifies identity before HTTP credentials. Temporary per-user Wi-Fi profiles, factory address and app-only UDP reply rule are cleaned up. Router settings and existing profiles are preserved. Recovery after a possible firmware write does not automatically repeat it.
 
-The release is checked with real image personalization for both models, corruption/key/identity tests and native Windows ACL/firewall/source/package checks. The full physical Windows Wi-Fi/plug path for this new firmware still requires a live test. An executable launch is not that validation.
+The release is checked with real image personalization for both models, corruption/key/identity tests and native Windows ACL/firewall/source/package checks. The exact v0.2.2 executable completed a Windows conversion from already-connected stock SP-048W, followed by physical button, direct WeMo and cold-power OFF checks. Continuous factory-hotspot setup, the new generic indoor image and Echo voice control still need live validation. The Wi-Fi/status LED is deliberately unassigned; relay/button behavior is verified, but a connected-status LED is not implemented.
 
 ## Run/package from source
 
@@ -42,3 +42,13 @@ python -m PyInstaller --noconfirm --onefile --windowed --uac-admin --name WiOn2W
 ```
 
 The Windows workflow produces a single executable and a GUI screenshot. The generic firmware and license are embedded in that executable; an existing kit remains separate and private. Maintainer compilation tools are not used by the app.
+
+## Tested executable
+
+v0.2.2 publishes the identical executable from workflow run 46551350330 (build source d63ee086579c79be4cd3320060cd262311165d4e); documentation-only updates do not rebuild it. It is 13,232,523 bytes. SHA-256:
+
+```text
+005f7e0f55f7620de91063aec66403ab24404d1379e528ad1aeaad56b32cebb0
+```
+
+The embedded product version retains the preview suffix from the tested build. The filename and functional code are unchanged. Hosted Defender custom scanning found no threats with cloud reporting off; this does not reproduce every PC’s cloud/reputation decision.

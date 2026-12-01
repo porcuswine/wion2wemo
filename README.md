@@ -1,6 +1,6 @@
 # wion2wemo
 
-**v0.2.0/v0.2.1 downloads remain withdrawn pending Defender review.** A user reports `Trojan:Win32/Bearfoos.A!ml` before opening v0.2.1. The byte-identical file scanned with no threats on hosted Defender, whose cloud mode differs from the user PC. A user-requested v0.2.2 metadata-only rebuild adds normal Windows version resources and a visible version label; firmware and conversion behavior are unchanged. Its Defender gate runs before packaged execution/publication. This controlled download test is not a claim that Microsoft cleared either build; leave protections enabled.
+**v0.2.2: tested Windows build.** Download the [single executable](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.2). The exact file completed a live outdoor SP-048W conversion, physical button checks, direct WeMo on/off and cold-start OFF verification. Earlier v0.2.0/v0.2.1 downloads remain withdrawn after a Defender report. This file passed the hosted Defender gate and downloaded/opened on the test PC; that is not general antivirus clearance. Leave protections enabled.
 
 Convert reviewed factory WiOn ESP8266 plugs to a small Tasmota build with local WeMo emulation. Home Assistant is not required.
 
@@ -10,7 +10,7 @@ The converter uses the factory updater to install a temporary loader, verifies r
 
 - Live-tested: **WiOn RC-031W, factory firmware 1.6.3, ESP8266EX, 1 MiB flash** → Tasmota 16.0.0 lite. Physical button, direct WeMo on/off, destination Wi-Fi reconnect and OFF after cold power-up passed.
 - Live-tested: **WiOn SP-048W, factory firmware 1.6.3, ESP8266EX, 1 MiB flash** → Tasmota 16.0.0 lite using the packaged staged commands. Physical button, direct WeMo on/off, destination reconnect and OFF after cold power-up passed.
-- The new generic prebuilt firmware has passed build, binary/configuration integrity and offline preparation checks; its physical Windows/plug test is still pending. Earlier hardware results above establish the mapping, not this release’s runtime validation.
+- v0.2.2 generic prebuilt firmware: live Windows conversion from an already-connected stock SP-048W passed, including app verification, physical button, direct WeMo on/off and OFF after cold power-up. A continuous factory-hotspot-to-finish test, the new generic indoor firmware and actual Echo voice control remain untested with this release.
 - Relay GPIO15, button GPIO13; outlet OFF at startup. Other models, versions, flash layouts and ESP8285 variants are unsupported.
 - Alexa discovery/control requires a compatible Echo and permitted local peer traffic. Client isolation can block control. The program does not change router, firewall, HA or Alexa configuration.
 
@@ -18,7 +18,7 @@ Keep all outlets empty during conversion and hardware checks. Backups are taken 
 
 ## Windows desktop app
 
-The [Windows app](docs/windows.md) is self-contained: run the executable, find the plug, enter its name and target Wi-Fi, then Convert. Prebuilt firmware and Python/Tk are included. No WSL, Docker, Python/Git installation, runtime compilation or internet image download is required. Hardware validation of this new firmware remains pending; the advanced tab retains checked recovery controls.
+The [Windows app](docs/windows.md) is self-contained: run the executable, find the plug, enter its name and target Wi-Fi, then Convert. Prebuilt firmware and Python/Tk are included. No WSL, Docker, Python/Git installation, runtime compilation or internet image download is required. The outdoor connected-stock path is physically verified; the advanced tab retains checked recovery controls.
 
 ## Legacy command-line setup
 
