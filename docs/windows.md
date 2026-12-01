@@ -1,5 +1,7 @@
 # Windows app — prebuilt firmware
 
+**Downloads withdrawn pending antivirus review.** The v0.2.1 executable was reported as Bearfoos.A!ml by Defender. Keep it quarantined while the exact artifact is investigated. Functional/package tests did not constitute antivirus validation.
+
 Download **WiOn2WeMo.exe** and run it. Python, WSL, Docker, Git and an internet download are **not required**. The executable includes its runtime and the reviewed firmware. It is an unsigned preview; Windows may ask you to allow it to run. Administrator permission is used for temporary Wi-Fi addressing and a narrow local UDP reply rule. Windows may also require location access to scan Wi-Fi.
 
 ## Convert a plug

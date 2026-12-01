@@ -1,5 +1,7 @@
 # wion2wemo
 
+**Preview downloads withdrawn pending Defender review.** A user reports `Trojan:Win32/Bearfoos.A!ml` for the v0.2.1 executable. This is under investigation; do not disable protection or treat prior functional tests as malware clearance. The related prebuilt previews are retained as drafts for exact-file investigation.
+
 Convert reviewed factory WiOn ESP8266 plugs to a small Tasmota build with local WeMo emulation. Home Assistant is not required.
 
 The converter uses the factory updater to install a temporary loader, verifies recovery backups, then installs Tasmota. It is separate from Tuya-Convert and from ESPHome's native OTA updater.
