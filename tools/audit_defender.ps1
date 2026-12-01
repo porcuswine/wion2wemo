@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $reportDir = Join-Path $PWD 'audit-report'
 New-Item -ItemType Directory -Path $reportDir -Force | Out-Null
-$report = [ordered]@{ asset_id = 815149418; expected_sha256 = '0b8af8ae383e987369a93ab136ebff9010937a54691413d41ca1dcd3f5fd39e1'; executed = $false; sample_uploads_allowed = $false; status = 'not_scanned' }
+$report = [ordered]@{ asset_id = 815149418; source_build_artifact_id = 15440621471; expected_sha256 = '0b8af8ae383e987369a93ab136ebff9010937a54691413d41ca1dcd3f5fd39e1'; executed = $false; sample_uploads_allowed = $false; status = 'not_scanned' }
 $originalConsent = $null
 $path = $null
 try {
@@ -19,9 +19,10 @@ try {
   $path = Join-Path $env:RUNNER_TEMP 'WiOn2WeMo-reported.exe'
   $env:WION_AUDIT_DESTINATION = $path
   @'
-import os,subprocess,hashlib
+import os,subprocess,hashlib,io,zipfile
 from pathlib import Path
-b=subprocess.check_output(['gh','api','-H','Accept: application/octet-stream','repos/porcuswine/wion2wemo/releases/assets/815149418'])
+archive=subprocess.check_output(['gh','api','repos/porcuswine/wion2wemo/actions/artifacts/15440621471/zip'])
+b=zipfile.ZipFile(io.BytesIO(archive)).read('WiOn2WeMo.exe')
 assert hashlib.sha256(b).hexdigest()=='0b8af8ae383e987369a93ab136ebff9010937a54691413d41ca1dcd3f5fd39e1'
 Path(os.environ['WION_AUDIT_DESTINATION']).write_bytes(b)
 '@ | python -
