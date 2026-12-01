@@ -12,6 +12,12 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
+      - name: Protect private build samples
+        shell: pwsh
+        run: |
+          Set-MpPreference -SubmitSamplesConsent 2
+          if ([int](Get-MpPreference).SubmitSamplesConsent -ne 2) { throw 'Could not prevent automatic sample uploads' }
+          if ((Get-Service WinDefend).Status -ne 'Running') { Start-Service WinDefend }
       - name: Offline regression tests
         run: python -m unittest discover -s . -p "test_*.py" -v
       - name: Verify bundled firmware and prepare offline kit
@@ -23,7 +29,10 @@ jobs:
       - name: Install packager
         run: python -m pip install pyinstaller==6.22.3
       - name: Package app
-        run: python -m PyInstaller --noconfirm --onefile --windowed --uac-admin --name WiOn2WeMo --add-data "firmware:firmware" gui.py
+        run: python -m PyInstaller --noconfirm --onefile --windowed --uac-admin --name WiOn2WeMo --version-file version_info.txt --add-data "firmware:firmware" gui.py
+      - name: Defender scan before executing packaged app
+        shell: pwsh
+        run: .\tools\scan_artifact.ps1
       - name: Packaged app launch test
         shell: pwsh
         run: |
@@ -44,3 +53,10 @@ jobs:
           path: preview.png
           if-no-files-found: error
           retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: Windows-artifact-Defender-audit
+          path: artifact-audit/
+          if-no-files-found: warn
+          retention-days: 30
