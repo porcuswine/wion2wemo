@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import queue
 import threading
+import uuid
 import tkinter as tk
 from tkinter import filedialog, messagebox, scrolledtext, ttk
 from gui_backend import Session
@@ -144,7 +145,7 @@ class App:
             self.values['password'].set('');self.values['repeat'].set('')
 
     def next_plug(self):
-        stamp=datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+        stamp=datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex
         if self.values['kit'].get()==self.default_kit:
             self.default_kit=str(Path(os.environ.get('LOCALAPPDATA',Path.home()))/'wion2wemo'/stamp)
             self.values['kit'].set(self.default_kit)
