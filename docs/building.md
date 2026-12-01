@@ -23,7 +23,7 @@ The distributed firmware derives from pinned Tasmota/ESPHome/ESP8266 components.
 The following historical tools remain available for engineering comparisons and earlier private kits. They are not invoked by the Windows app.
 
 
-`prepare` builds three device-specific images: a loader for each factory bank and a complete small Tasmota image. There are no ready-made binaries here: the images embed destination Wi-Fi settings, unique keys and a selected station MAC.
+`prepare` builds three device-specific images: a loader for each factory bank and a complete small Tasmota image. Unlike the generic release templates, these legacy outputs already embed destination Wi-Fi settings, unique keys and a selected station MAC and must remain private.
 
 ## Tools and pinned sources
 

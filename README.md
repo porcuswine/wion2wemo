@@ -8,6 +8,7 @@ The converter uses the factory updater to install a temporary loader, verifies r
 
 - Live-tested: **WiOn RC-031W, factory firmware 1.6.3, ESP8266EX, 1 MiB flash** → Tasmota 16.0.0 lite. Physical button, direct WeMo on/off, destination Wi-Fi reconnect and OFF after cold power-up passed.
 - Live-tested: **WiOn SP-048W, factory firmware 1.6.3, ESP8266EX, 1 MiB flash** → Tasmota 16.0.0 lite using the packaged staged commands. Physical button, direct WeMo on/off, destination reconnect and OFF after cold power-up passed.
+- The new generic prebuilt firmware has passed build, binary/configuration integrity and offline preparation checks; its physical Windows/plug test is still pending. Earlier hardware results above establish the mapping, not this release’s runtime validation.
 - Relay GPIO15, button GPIO13; outlet OFF at startup. Other models, versions, flash layouts and ESP8285 variants are unsupported.
 - Alexa discovery/control requires a compatible Echo and permitted local peer traffic. Client isolation can block control. The program does not change router, firewall, HA or Alexa configuration.
 
@@ -17,7 +18,7 @@ Keep all outlets empty during conversion and hardware checks. Backups are taken 
 
 The [Windows app](docs/windows.md) is self-contained: run the executable, find the plug, enter its name and target Wi-Fi, then Convert. Prebuilt firmware and Python/Tk are included. No WSL, Docker, Python/Git installation, runtime compilation or internet image download is required. Hardware validation of this new firmware remains pending; the advanced tab retains checked recovery controls.
 
-## One-command setup
+## Legacy command-line setup
 
 ```bash
 python3 wion_flash.py setup
@@ -25,9 +26,9 @@ python3 wion_flash.py setup
 
 The guided command identifies the plug, asks for target Wi-Fi (password hidden and repeated), builds and validates all three images, then flashes the loader and Tasmota. It asks you to switch computer networks when needed and enter the loader address from your router, matched by station MAC. It keeps running through those handoffs; it does not change Wi-Fi automatically. Python, Git and running Docker must already be installed.
 
-The `setup` orchestrator is offline-tested; the live hardware tests used the individual build/convert/resume commands. You confirm the physical model, station identity and empty outlets before writes. Private images, keys and two verified recovery copies stay outside the checkout. Prefer a second disk for the second copy. If a step fails, it stops without retrying; inspect the kit and journal and use the documented `resume` procedure when appropriate. Do not restart `setup` on a plug whose loader is already installed.
+The earlier `setup` orchestrator also completed a live conversion from stock firmware already on its target network. This does not validate the new prebuilt Windows firmware or its complete radio workflow. You confirm the physical model, station identity and empty outlets before writes. Private images, keys and two verified recovery copies stay outside the checkout. Prefer a second disk for the second copy. If a step fails, it stops without retrying; inspect the kit and journal and use the documented `resume` procedure when appropriate. Do not restart `setup` on a plug whose loader is already installed.
 
-## Requirements and workflow
+## Developer CLI requirements and workflow
 
 The flasher uses Python 3.10+ on macOS or Linux, with standard-library modules only. Preparing images also needs Git, Docker and internet access for public dependencies. The pinned build image is linux/amd64; Apple Silicon may use Docker emulation.
 
