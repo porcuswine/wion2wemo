@@ -1,4 +1,27 @@
-# Building the firmware images
+# Maintainer release build
+
+End users run the self-contained [Windows app](windows.md); they do not compile firmware. This page documents maintainer tools and the older developer per-device compiler.
+
+## Generic firmware release
+
+Run on Linux with Python3.10+, Git and Docker. Use a new output directory and a trusted ESPHome cache. An optional Tasmota cache reuses public packages/platforms only.
+
+```bash
+python3 build_release.py --directory /PRIVATE/NEW-RELEASE --cache /PUBLIC/ESPHOME-CACHE --tasmota-cache /PUBLIC/TASMOTA/.platformio
+```
+
+The pinned ESPHome container and Tasmota revision are in prepare.py. build_release.py contains all source hooks needed for the generic firmware: a332-byte versioned RAM-initializer config block, disabled framework Wi-Fi before custom loader startup, original station-MAC preservation, Tasmota first-boot defaults and signed discovery. Unfilled images have zero MAC/name/network/keys and a deliberately invalid config CRC; they halt with relay OFF instead of associating. Both model mappings retain GPIO15 relay/GPIO13 button and OFF boot.
+
+The output firmware directory contains three generic templates, their SHA256/length/config offsets/source hashes manifest and Tasmota license. Review and copy this directory into the source firmware directory. Only these intentionally generic templates are whitelisted in Git. Never replace them with a user's personalized kit or firmware dump. Run python verify_release.py and all tests before packaging.
+
+prebuilt.py fills only the reserved configuration block, verifies it is within a loaded RAM segment, and repairs ESP segment XOR, bank SDK CRC and complete Arduino image CRC. All existing slot, size, header and final-image checks remain required. Each device gets its own local random authentication/web/recovery keys. Templates are built once for both reviewed models, with an explicit model code in the configuration. Wi-Fi/name changes do not invoke a compiler.
+
+The distributed firmware derives from pinned Tasmota/ESPHome/ESP8266 components. Corresponding source is supplied through this repository's build_release.py, headers and pinned source references; the bundled Tasmota license is in firmware/TASMOTA-LICENSE.txt. Keep that source available alongside binaries and preserve upstream notices.
+
+## Legacy developer per-device compiler
+
+The following historical tools remain available for engineering comparisons and earlier private kits. They are not invoked by the Windows app.
+
 
 `prepare` builds three device-specific images: a loader for each factory bank and a complete small Tasmota image. There are no ready-made binaries here: the images embed destination Wi-Fi settings, unique keys and a selected station MAC.
 

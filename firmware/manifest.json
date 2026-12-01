@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "release": "prebuilt-v1",
+  "config_size": 332,
+  "tasmota_commit": "1c2173927cdf1be61759bcc3b064b9511a18e5d7",
+  "container": "ghcr.io/esphome/esphome@sha256:4a918585150e95e7675be84a347384ff308fde1bd32d0e4472666e1252cc0e8f",
+  "images": {
+    "bridge-user1.bin": {
+      "bytes": 330452,
+      "sha256": "c9aa9964b0911aee87696d33534ada9124ce9b41b0f8f2b45df8adfd26aecc5d",
+      "configuration_offset": 301140
+    },
+    "bridge-user2.bin": {
+      "bytes": 330452,
+      "sha256": "b2fbc2a8a101fc0c72964a8628ef94430a86997569c98a2a8b634a03ef0879f3",
+      "configuration_offset": 301140
+    },
+    "tasmota.bin": {
+      "bytes": 487552,
+      "sha256": "af3b8a4098e1600f5462e251fb8df8420acb645641afd513bb0a2f30b6b8471b",
+      "configuration_offset": 485024
+    }
+  },
+  "source_sha256": {
+    "build_release.py": "b3b2485b3f38e2950e60317667cef0a1f06d95fac01aaec603bea29017071c0e",
+    "firmware_config.h": "6f0154f54a1d28fb5a39b81f6c9f86e9190e1f29f830b753c83d16494c29f8cb",
+    "bridge.h": "46d8f766e254441098a7342ce929239dc519febfc07a2ce46b09583dedd9664e",
+    "device_discovery.h": "c4531c876cc78ff050822a340e546b5e639c0caf3a500027b53dada1c50e1882",
+    "link_bridge.py": "08d2b8eb2ae8509afcbf98cd26980beb915a1fb954bf21be48333c62677454ff"
+  }
+}

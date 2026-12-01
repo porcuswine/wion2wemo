@@ -61,7 +61,7 @@ class TestGUIBackend(unittest.TestCase):
     def test_identity_and_password_mismatch_never_build(self):
         self.session.identity={'identity':'ECO-78000001','mac':'3a:2b:78:00:00:01'}
         self.session.phase='identified'
-        with patch.object(g,'build_windows') as build:
+        with patch.object(g.prebuilt,'create_kit') as build:
             with self.assertRaises(w.Rejected):self.session.build(self.directory,'38:2b:78:00:00:02','test','example-pass','example-pass')
             with self.assertRaises(w.Rejected):self.session.build(self.directory,'38:2b:78:00:00:01','test','example-pass','different-pass')
             build.assert_not_called()
@@ -70,17 +70,6 @@ class TestGUIBackend(unittest.TestCase):
         with patch.object(w,'discover',return_value=('192.168.4.1',b'',{'firmware':'9.9.9'})):
             with self.assertRaises(w.Rejected):self.session.identify('192.168.4.1','RC-031W')
         self.assertEqual(self.session.phase,'new')
-
-    def test_windows_build_password_is_stdin_only(self):
-        from types import SimpleNamespace
-        kit=Path(self.temp.name)/'new-kit'
-        result=[SimpleNamespace(returncode=0,stdout='WION_BUILT_KIT=/home/test/private-kit\n'),SimpleNamespace(returncode=0)]
-        with patch.object(g.os,'name','nt'),patch.object(g,'asset_directory',return_value=self.directory),patch.object(g,'private_directory'),patch.object(g,'wsl_path',return_value='/mnt/c/example'), \
-             patch.object(g.subprocess,'run',side_effect=result) as run,patch.object(w,'load_package'):
-            request={'password':'example-secret-only-in-stdin'}
-            g.build_windows(request,kit,lambda text:None)
-            for call in run.call_args_list:self.assertNotIn(request['password'],str(call.args))
-            self.assertEqual(json.loads(run.call_args_list[0].kwargs['input']),request)
 
     def test_cli_start_attempt_prevents_another_factory_upload(self):
         w.private_json(self.directory/'journal-cli.json',[{'phase':'start_requested'}])

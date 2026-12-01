@@ -15,7 +15,7 @@ Keep all outlets empty during conversion and hardware checks. Backups are taken 
 
 ## Windows desktop app
 
-The [Windows GUI preview](docs/windows.md) now handles factory-hotspot connection, target-network provisioning, automatic address discovery, building and flashing from its main screen. New builds use WSL2/Docker. Live Windows Wi-Fi hardware operation remains untested; the advanced tab keeps manual recovery controls.
+The [Windows app](docs/windows.md) is self-contained: run the executable, find the plug, enter its name and target Wi-Fi, then Convert. Prebuilt firmware and Python/Tk are included. No WSL, Docker, Python/Git installation, runtime compilation or internet image download is required. Hardware validation of this new firmware remains pending; the advanced tab retains checked recovery controls.
 
 ## One-command setup
 

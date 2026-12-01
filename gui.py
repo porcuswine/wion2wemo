@@ -15,9 +15,9 @@ from plug_name import names
 
 
 class Log:
-    def __init__(self, events): self.events = events
+    def __init__(self, events, visible=True): self.events, self.visible = events, visible
     def write(self, text):
-        if text.strip(): self.events.put(('log', text.rstrip()))
+        if text.strip() and self.visible: self.events.put(('log', text.rstrip()))
     def flush(self): pass
 
 
@@ -47,11 +47,11 @@ class App:
         root.protocol('WM_DELETE_WINDOW', self.close)
         outer = ttk.Frame(root, padding=20); outer.pack(fill='both', expand=True)
         ttk.Label(outer, text='WiOn → WeMo', font=('Segoe UI', 21, 'bold')).pack(anchor='w')
-        ttk.Label(outer, text='Factory RC-031W / SP-048W · firmware 1.6.3', padding=(0,4,0,10)).pack(anchor='w')
+        ttk.Label(outer, text='RC-031W / SP-048W · Factory firmware 1.6.3 · Prebuilt app', padding=(0,4,0,10)).pack(anchor='w')
         self.status = tk.StringVar(value='Ready · Find a factory WiOn plug to begin.')
         ttk.Label(outer, textvariable=self.status, wraplength=750).pack(anchor='w', pady=(0,10))
         self.values = {key:tk.StringVar(value=value) for key,value in {
-            'model':'RC-031W', 'plug_name':'WiOn WeMo Plug', 'stock_host':'192.168.4.1', 'mac':'', 'ssid':'', 'password':'',
+            'model':'', 'plug_name':'WiOn WeMo Plug', 'stock_host':'192.168.4.1', 'mac':'', 'ssid':'', 'password':'',
             'repeat':'', 'kit':str(Path(os.environ.get('LOCALAPPDATA', Path.home()))/'wion2wemo'/datetime.datetime.now().strftime('%Y%m%d-%H%M%S')),
             'second':str(Path.home()/'wion2wemo-recovery'/datetime.datetime.now().strftime('%Y%m%d-%H%M%S')/'after-loader.bin'),
             'target_host':''}.items()}
@@ -62,14 +62,14 @@ class App:
         self.auto_device=None
         self.values['factory_ssid']=tk.StringVar(value='')
         self.auto_summary=tk.StringVar(value='Click Find plug. The app connects, reads its identity, and returns to your original Wi-Fi.')
-        ttk.Label(automatic,text='Find your plug, enter the target Wi-Fi, then convert.',font=('Segoe UI',13,'bold')).pack(anchor='w',pady=(0,12))
+        ttk.Label(automatic,text='Find your plug, give it a name, then connect it to Wi-Fi.',font=('Segoe UI',13,'bold')).pack(anchor='w',pady=(0,12))
         choice=ttk.Frame(automatic);choice.pack(fill='x')
         self.factory_choice=ttk.Combobox(choice,textvariable=self.values['factory_ssid'],state='readonly')
         self.factory_choice.pack(side='left',fill='x',expand=True,padx=(0,8))
         self.find_button=ttk.Button(choice,text='Find plug',command=self.auto_find);self.find_button.pack(side='left')
         ttk.Label(automatic,textvariable=self.auto_summary,wraplength=740).pack(anchor='w',pady=12)
         form=ttk.Frame(automatic);form.pack(fill='x')
-        for row,(label,key) in enumerate([('Model from label','model'),('Plug name','plug_name'),('Target Wi-Fi name','ssid'),('Wi-Fi password','password'),('Repeat password','repeat'),('New private kit folder','kit'),('Second backup file','second')]):
+        for row,(label,key) in enumerate([('Model from label','model'),('Plug name','plug_name'),('Target Wi-Fi name','ssid'),('Wi-Fi password','password'),('Repeat password','repeat')]):
             self.field(form,label,key,row,secret=key in ('password','repeat'),browse=key in ('kit','second'),choices=('RC-031W','SP-048W') if key=='model' else None)
         self.name_preview=tk.StringVar()
         ttk.Label(automatic,textvariable=self.name_preview,wraplength=740).pack(anchor='w',pady=(6,0))
@@ -77,9 +77,9 @@ class App:
         self.update_name_preview()
         self.empty=tk.BooleanVar(value=False)
         ttk.Checkbutton(automatic,text='Every outlet is empty; the plug will stay powered.',variable=self.empty).pack(anchor='w',pady=12)
-        self.convert_button=ttk.Button(automatic,text='Connect, build and flash',command=self.auto_convert);self.convert_button.pack(anchor='w',pady=6)
+        self.convert_button=ttk.Button(automatic,text='Convert plug',command=self.auto_convert);self.convert_button.pack(anchor='w',pady=6)
         ttk.Label(automatic,text='The app handles both Wi-Fi connections, target-network setup and device addresses. Target Wi-Fi must permit local device communication.',wraplength=740).pack(anchor='w',pady=10)
-        ttk.Label(automatic,text='First-time firmware building still requires WSL2, Python/Git in WSL and Docker Desktop integration. The app checks these before changing the plug.',wraplength=740).pack(anchor='w')
+        ttk.Label(automatic,text='Firmware is included. No extra software or internet download is needed. Recovery files are saved automatically on this computer.',wraplength=740).pack(anchor='w')
         factory = ttk.LabelFrame(advanced, text='1. Identify the factory plug', padding=10);factory.pack(fill='x', pady=5)
         self.field(factory, 'Model from label', 'model', 0, choices=('RC-031W','SP-048W'))
         self.field(factory, 'Factory address', 'stock_host', 1)
@@ -88,21 +88,21 @@ class App:
         ttk.Button(recovery_actions,text='Open existing kit…',command=self.open_kit).pack(side='left',padx=(0,8))
         self.stock_check_button=ttk.Button(recovery_actions,text='Check factory address for open kit',command=self.check_factory_address)
         self.stock_check_button.pack(side='left')
-        network = ttk.LabelFrame(advanced, text='2. Build images · reconnect to internet first', padding=10);network.pack(fill='x', pady=5)
+        network = ttk.LabelFrame(advanced, text='2. Prepare plug settings · no compiler required', padding=10);network.pack(fill='x', pady=5)
         for row,(label,key) in enumerate([('Plug name','plug_name'),('Target Wi-Fi name','ssid'),('Wi-Fi password','password'),('Repeat password','repeat'),('New private kit folder','kit'),('Second backup file','second')]):
             self.field(network,label,key,row,secret=key in ('password','repeat'),browse=key in ('kit','second'))
-        ttk.Label(network, text='Windows builds require WSL2, Python/Git in WSL, and Docker Desktop WSL integration.', wraplength=720).grid(row=6,column=0,columnspan=3,sticky='w',pady=(7,0))
+        ttk.Label(network, text='Uses bundled firmware. This step prepares settings without changing the plug.', wraplength=720).grid(row=6,column=0,columnspan=3,sticky='w',pady=(7,0))
         finish=ttk.LabelFrame(advanced,text='3. Flash and finish',padding=10);finish.pack(fill='x',pady=5)
         self.field(finish,'Verified loader address','target_host',0)
         ttk.Checkbutton(finish,text='Every outlet is empty; leave the plug powered.',variable=self.empty).grid(row=1,column=0,columnspan=3,sticky='w',pady=5)
         ttk.Label(finish,text='After loader installation, reconnect to the target network and find its address by station MAC.',wraplength=720).grid(row=2,column=0,columnspan=3,sticky='w')
         actions=ttk.Frame(advanced);actions.pack(fill='x',pady=10)
         self.buttons=[]
-        for label,action in [('Identify',self.identify),('Build images',self.build),('Install loader',self.loader),('Finish / verify',self.finish),('Open kit…',self.open_kit)]:
+        for label,action in [('Identify',self.identify),('Prepare settings',self.build),('Install loader',self.loader),('Finish / verify',self.finish),('Open kit…',self.open_kit)]:
             b=ttk.Button(actions,text=label,command=action);b.pack(side='left',padx=(0,5));self.buttons.append(b)
         self.bar=ttk.Progressbar(outer,mode='indeterminate');self.bar.pack(fill='x')
-        self.log=scrolledtext.ScrolledText(outer,height=5,state='disabled',wrap='word');self.log.pack(fill='both',expand=True,pady=8)
-        ttk.Label(outer,text='Recovery copies are post-loader. Prefer a second disk. Interrupted boot changes can require wired recovery.',wraplength=750).pack(anchor='w')
+        self.log=scrolledtext.ScrolledText(outer,height=5,state='disabled',wrap='word');self.log.pack(fill='x',expand=False,pady=8)
+        ttk.Label(outer,text='Keep the plug powered and every outlet empty until conversion finishes.',wraplength=750).pack(anchor='w')
         self.refresh();root.after(100,self.poll)
 
     def update_name_preview(self,*_):
@@ -135,7 +135,7 @@ class App:
         self.busy=True;self.automatic_operation=automatic;self.refresh();self.bar.start()
         def worker():
             try:
-                with contextlib.redirect_stdout(Log(self.events)):
+                with contextlib.redirect_stdout(Log(self.events,visible=not automatic)):
                     action()
             except Exception as error:
                 # Only controlled validation messages are displayed; never raw URLs/worker output.
@@ -153,7 +153,7 @@ class App:
         if not device or values['factory_ssid']!=device['factory_ssid']:
             messagebox.showerror('Find the plug first','Choose the factory plug and click Find plug before converting.');return
         if not empty:messagebox.showerror('Empty outlets required','Unplug every load and check the empty-outlet box first.');return
-        if not messagebox.askyesno('Convert this WiOn plug',device['factory_ssid']+' · '+values['model']+'\nStation MAC '+device['station_mac']+'\n\nConnect, configure target Wi-Fi, build images and replace firmware? Keep the plug powered and empty.'):return
+        if not messagebox.askyesno('Convert this WiOn plug',device['factory_ssid']+' · '+values['model']+'\nStation MAC '+device['station_mac']+'\n\nConnect this plug to your Wi-Fi and install the included firmware? Keep the plug powered and empty.'):return
         def action():
             workflow=AutomaticSetup(device,lambda text:self.events.put(('auto-progress',text)))
             result=workflow.run(values['model'],values['ssid'],values['password'],values['repeat'],values['kit'],values['second'],empty,plug_name=values['plug_name'])
@@ -175,7 +175,6 @@ class App:
 
     def build(self):
         v=self.values_copy()
-        if not messagebox.askokcancel('Build private images','Reconnect this computer to internet access. Docker must be running and available in WSL. Building does not flash the plug. Continue?'):return
         self.work(lambda:self.session.build(v['kit'],v['mac'],v['ssid'],v['password'],v['repeat'],plug_name=v['plug_name']))
         self.values['password'].set('');self.values['repeat'].set('')
 
@@ -225,10 +224,11 @@ class App:
                     self.status.set('Plug identified · enter target Wi-Fi and convert.')
             elif kind=='auto-complete':
                 self.auto_device=None
+                self.events.put(('log','Recovery files saved to '+value['kit']))
                 self.status.set('Tasmota verified · computer network restored.' if value['computer_network_restored'] else 'Plug verified · computer Wi-Fi needs attention; see the log.')
             elif kind=='identity':
                 self.values['mac'].set(value.get('station_mac_candidate',value['mac']))
-                self.status.set('Identified '+value['identity']+' · review the model and station MAC, then build.')
+                self.status.set('Identified '+value['identity']+' · review the model and station MAC, then prepare settings.')
             elif kind in ('loaded','stock-checked'):
                 self.values['stock_host'].set(value['stock_host'])
                 self.values['mac'].set(value['mac']);self.values['target_host'].set(value['target_host'])
@@ -237,7 +237,7 @@ class App:
                 self.status.set('Stopped · '+value);messagebox.showerror('Stopped',value)
             elif kind=='done':
                 self.busy=False;self.bar.stop();self.refresh()
-                messages={'ready':'Images ready · reach the checked factory address, then install loader.',
+                messages={'ready':'Settings ready · reach the checked factory address, then install loader.',
                           'loader':'Loader handoff · reconnect to target network, enter verified address, then Finish.',
                           'done':'Tasmota verified · test physical button and OFF after a cold power cycle.',
                           'verify':'Previous boot change recorded · Finish will verify only.'}
@@ -250,7 +250,10 @@ class App:
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--smoke-test',action='store_true');args=parser.parse_args()
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--smoke-test',action='store_true');parser.add_argument('--verify-bundle',action='store_true');args=parser.parse_args()
+    if args.verify_bundle:
+        from verify_release import verify
+        verify();return
     lock=None;kernel=None
     if os.name=='nt':
         import ctypes

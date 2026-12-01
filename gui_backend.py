@@ -1,46 +1,10 @@
 """GUI operations. Device writes always delegate to the existing checked flasher."""
 import json
 import uuid
-import os
 from pathlib import Path
-import subprocess
-import sys
 import wion_flash as w
 from plug_name import names
-from private_files import private_directory, hidden_process
-
-
-def asset_directory():
-    return Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
-
-
-def wsl_path(path):
-    result = subprocess.run(['wsl.exe', '--exec', 'wslpath', '-a', '-u', str(Path(path).resolve())],
-                            text=True, capture_output=True, check=True, **hidden_process())
-    value = result.stdout.strip()
-    w.require(value.startswith('/') and '\n' not in value, 'Invalid WSL path')
-    return value
-
-
-def build_windows(request, kit, progress):
-    w.require(os.name == 'nt', 'Windows build adapter requires Windows with WSL2/Docker integration')
-    w.require(not kit.exists(), 'Choose a new kit directory')
-    private_directory(kit)
-    worker = wsl_path(asset_directory()/'build_worker.py')
-    result = subprocess.run(['wsl.exe', '--exec', 'python3', '-u', worker],
-                            input=json.dumps(request), capture_output=True, text=True, **hidden_process())
-    # Raw subprocess output is never forwarded: it may contain third-party diagnostics.
-    progress('Build worker finished; validating its result.')
-    lines = [line[len('WION_BUILT_KIT='):] for line in result.stdout.splitlines()
-             if line.startswith('WION_BUILT_KIT=')]
-    w.require(result.returncode == 0 and len(lines) == 1, 'Build failed. Private Linux logs are under ~/.local/share/wion2wemo; no plug was changed.')
-    remote = lines[0]
-    w.require(remote.startswith('/') and '\n' not in remote, 'Invalid builder output')
-    export = subprocess.run(['wsl.exe', '--exec', 'python3', worker, '--export', remote, wsl_path(kit)],
-                            capture_output=True, text=True, **hidden_process())
-    w.require(export.returncode == 0, 'Export failed; keep the private Linux build kit for recovery')
-    w.load_package(kit)
-    progress('Images built and independently validated. Full Linux build retained at '+remote)
+import prebuilt
 
 
 class Session:
@@ -70,10 +34,10 @@ class Session:
         w.require(password == repeat, 'Wi-Fi passwords differ')
         kit = Path(kit).expanduser().resolve()
         w.require(not any((p/'.git').exists() for p in (kit, *kit.parents)), 'Keep private kits outside a Git checkout')
-        request = {'model':self.model, 'mac':station_mac, 'stock_mac':self.identity['mac'],
+        request = {'model':self.model, 'mac':station_mac, 'stock_mac':self.identity['mac'], 'stock_identity':self.identity['identity'],
                    'stock_host':self.stock_host, 'ssid':ssid, 'password':password}
         if plug_name is not None:request['plug_name']=friendly
-        build_windows(request, kit, self.progress)
+        prebuilt.create_kit(request, kit, self.progress)
         self.load(kit)
 
     def load(self, kit):
@@ -116,7 +80,7 @@ class Session:
         return profile
 
     def common(self, second):
-        w.require(self.kit is not None, 'Build or open a kit first')
+        w.require(self.kit is not None, 'Prepare settings or open a kit first')
         second = Path(second).expanduser().resolve()
         first = self.kit/'recovery/after-loader.bin'
         w.require(second != first and self.kit not in second.parents, 'Second backup must be outside this kit')

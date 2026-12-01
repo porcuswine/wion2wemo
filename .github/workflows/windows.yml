@@ -14,6 +14,8 @@ jobs:
           python-version: '3.12'
       - name: Offline regression tests
         run: python -m unittest discover -s . -p "test_*.py" -v
+      - name: Verify bundled firmware and prepare offline kit
+        run: python verify_release.py
       - name: Source GUI launch test
         run: python gui.py --smoke-test
       - name: Capture primary app screen
@@ -21,17 +23,19 @@ jobs:
       - name: Install packager
         run: python -m pip install pyinstaller==6.22.3
       - name: Package app
-        run: python -m PyInstaller --noconfirm --onedir --windowed --uac-admin --name WiOn2WeMo --add-data "build_worker.py:." --add-data "prepare.py:." --add-data "plug_name.py:." --add-data "wion_flash.py:." --add-data "private_files.py:." --add-data "bridge.h:." --add-data "device_discovery.h:." --add-data "link_bridge.py:." gui.py
+        run: python -m PyInstaller --noconfirm --onefile --windowed --uac-admin --name WiOn2WeMo --add-data "firmware:firmware" gui.py
       - name: Packaged app launch test
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath .\dist\WiOn2WeMo\WiOn2WeMo.exe -ArgumentList '--smoke-test' -PassThru
-          if (-not $p.WaitForExit(15000)) { $p.Kill(); throw 'Packaged app did not finish its launch test' }
-          if ($p.ExitCode -ne 0) { throw 'Packaged app launch test failed' }
+          foreach ($mode in @('--smoke-test', '--verify-bundle')) {
+            $p = Start-Process -FilePath .\dist\WiOn2WeMo.exe -ArgumentList $mode -PassThru
+            if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "Packaged app check timed out: $mode" }
+            if ($p.ExitCode -ne 0) { throw "Packaged app check failed: $mode" }
+          }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: WiOn2WeMo-Windows-preview
-          path: dist/WiOn2WeMo
+          path: dist/WiOn2WeMo.exe
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

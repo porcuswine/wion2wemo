@@ -1,23 +1,17 @@
 """End-to-end Windows workflow: factory hotspot → stock provisioning → build/flash."""
 import ipaddress
 from pathlib import Path
-import subprocess
 import factory_network as network
 import device_locator
 from gui_backend import Session
-from private_files import hidden_process
 from windows_wifi import NativeWifi
 import wion_flash as w
 from plug_name import names
+import prebuilt
 
 
-def build_preflight():
-    checks=[['wsl.exe','--exec','python3','-c','import sys;sys.exit(sys.version_info<(3,10))'],
-            ['wsl.exe','--exec','git','--version'],['wsl.exe','--exec','docker','info','--format','{{.OSType}}']]
-    for command in checks:
-        result=subprocess.run(command,capture_output=True,text=True,**hidden_process())
-        w.require(result.returncode==0,'Build runtime is not ready. Install WSL2/Python/Git and enable Docker Desktop integration before converting.')
-    w.require(result.stdout.strip()=='linux','Docker must use Linux containers')
+def firmware_preflight():
+    prebuilt.check_templates()
 
 
 def find_factory(selected=None,progress=print,wifi_factory=NativeWifi):
@@ -42,20 +36,20 @@ def find_factory(selected=None,progress=print,wifi_factory=NativeWifi):
 
 
 class AutomaticSetup:
-    def __init__(self,device,progress=print,wifi_factory=NativeWifi,session_factory=Session,preflight=build_preflight):
+    def __init__(self,device,progress=print,wifi_factory=NativeWifi,session_factory=Session,preflight=firmware_preflight):
         self.device=device;self.progress=progress;self.wifi_factory=wifi_factory
         self.session_factory=session_factory;self.preflight=preflight
 
     def run(self,model,ssid,password,repeat,kit,second,empty,plug_name=None):
         names(plug_name,self.device['station_mac'])
         w.require(empty,'Confirm that every outlet is empty')
-        w.require(model in ('RC-031W','SP-048W'),'Unsupported model')
+        w.require(model in ('RC-031W','SP-048W'),'Choose the model printed on the plug label')
         w.require(password==repeat,'Wi-Fi passwords differ')
         w.require(1<=len(ssid.encode())<=32 and 8<=len(password.encode())<=63,'Enter a valid Wi-Fi name and WPA2 password')
         kit=Path(kit).expanduser().resolve()
         w.require(not kit.exists(),'Choose a new private kit folder')
         w.require(not any((p/'.git').exists() for p in (kit,*kit.parents)),'Keep private kits outside Git')
-        self.progress('Checking the build runtime…');self.preflight()
+        self.progress('Checking bundled firmware…');self.preflight()
         wifi=self.wifi_factory(bytes.fromhex(self.device['interface_guid']))
         original=None;captured=False;session=self.session_factory(self.progress);restored=False
         try:
@@ -63,10 +57,8 @@ class AutomaticSetup:
             self.progress('Checking the target Wi-Fi password…');wifi.connect(ssid,password);wifi.lan_link()
             target_connection=wifi.snapshot()
             if original and original['ssid']==self.device['factory_ssid']:original=target_connection
-            build_connection=target_connection if original is None or original['ssid'].startswith('ECO-') else original
-            self.progress('Preparing the internet connection for the image build…');wifi.restore(build_connection)
             session.identity=self.device['info'];session.model=model;session.stock_host='192.168.4.1';session.phase='identified'
-            self.progress('Building and validating private images…')
+            self.progress('Preparing your plug settings…')
             session.build(kit,self.device['station_mac'],ssid,password,repeat,plug_name=plug_name)
             self.progress('Reconnecting to the factory plug…');wifi.connect(self.device['factory_ssid'])
             local,index=wifi.factory_link()
@@ -74,7 +66,7 @@ class AutomaticSetup:
             network.provision(local,index,self.device['factory_ssid'],ssid,password)
             self.progress('Joining the target Wi-Fi and finding the stock plug…');wifi.connect(ssid,password)
             local,mask,index=wifi.lan_link();broadcast=str(ipaddress.ip_interface(local+'/'+mask).network.broadcast_address)
-            host,_,info=network.discover(local,index,self.device['factory_ssid'],broadcast,timeout=35)
+            host,_,info=network.discover(local,index,self.device['factory_ssid'],broadcast,timeout=60)
             w.require(w.mac(info['mac'])==w.mac(self.device['station_mac']),'Provisioned stock station MAC mismatch')
             profile=session.load(kit);profile['stock_host']=host;profile['stock_mac']=info['mac'];profile['target_host']=host
             w.private_json(kit/'profile-private.json',profile);session.load(kit)

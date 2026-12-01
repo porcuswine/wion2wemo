@@ -36,6 +36,6 @@ class TestNameWorkflow(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             session=Session();session.phase='identified';session.model='RC-031W';session.stock_host='192.168.4.1'
             session.identity={'identity':'ECO-78000001','mac':'3a:2b:78:00:00:01'}
-            with patch('gui_backend.build_windows') as build,patch.object(session,'load'):
+            with patch('gui_backend.prebuilt.create_kit') as build,patch.object(session,'load'):
                 session.build(Path(folder)/'new','38:2b:78:00:00:01','test','example-pass','example-pass',plug_name='Patio Lights')
             self.assertEqual(build.call_args.args[0]['plug_name'],'Patio Lights')

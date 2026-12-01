@@ -36,7 +36,7 @@ class TestAutomaticSetup(unittest.TestCase):
             result=self.workflow.run('RC-031W','Target','example-password','example-password',self.kit,self.second,True,plug_name='Patio Lights')
         self.assertEqual(self.session.build.call_args.kwargs['plug_name'],'Patio Lights')
         self.assertTrue(result['verified']);self.assertTrue(result['computer_network_restored'])
-        self.assertEqual(self.events,['preflight','join Target','restore computer','build','join ECO-78000001',
+        self.assertEqual(self.events,['preflight','join Target','build','join ECO-78000001',
             'provision','join Target','loader','finish','restore computer','close radio'])
         self.session.finish.assert_called_once();self.assertTrue(callable(self.session.finish.call_args.kwargs['final_locator']))
 
