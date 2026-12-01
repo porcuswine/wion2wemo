@@ -34,6 +34,12 @@ The app blocks closing during an operation and never automatically retries a fir
 
 Recovery copies are **post-loader**, not pristine factory images. A failed boot transition may require wired recovery. Factory-restoration research is separate and has no button in the GUI.
 
+## Recover a factory address change without rebuilding
+
+If building completed but stock provisioning/discovery stopped before the loader, keep the original kit. In Advanced / recovery, Open kit, enter the current **Factory address**, then choose **Check factory address for open kit**. This sends discovery only and verifies the exact kit identity, firmware and either the previously reviewed factory MAC or the destination station MAC. It updates only saved stock host/MAC; existing images remain unchanged.
+
+The check refuses any journal containing START, upload, commit or unknown phases. A GUI attempt flag from a pre-START identity rejection may be cleared only after this explicit fresh check; the previous flag and selected observed identity are preserved in a separate receipt. Journals are never removed. After a successful check, Install loader is a separate user action. Keep the computer on a network reaching the checked address. Once installed, connect to the target network, enter its actual authenticated loader address and use Finish / verify. Do not use `pending.invalid` or treat the stock address as proven loader reachability.
+
 ## Build or run from source
 
 ```powershell

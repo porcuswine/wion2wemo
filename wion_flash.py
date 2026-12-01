@@ -424,7 +424,9 @@ def main(argv=None, final_locator=None):
     if args.action == 'convert':
         ip, raw, info = discover(profile['stock_host'])
         require(info['mac'] == mac(profile.get('stock_mac', profile['mac'])) and info['firmware'] == profile['stock_firmware']
-                and info['identity'] == profile['stock_identity'], 'Live factory identity/version mismatch')
+                and info['identity'] == profile['stock_identity'],
+                'Live factory identity/version mismatch. Expected '+json.dumps({k:profile.get(k) for k in ('stock_host','stock_mac','stock_firmware','stock_identity')})+
+                '; observed '+json.dumps(info)+'. No firmware sent. Use the checked factory-address recovery before START.')
         journal('factory_verified', **info)
         bank = stock_upload(ip, raw, images, journal)
         if args.loader_only:

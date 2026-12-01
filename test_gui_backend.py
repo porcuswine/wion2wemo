@@ -89,3 +89,43 @@ class TestGUIBackend(unittest.TestCase):
         with patch.object(w,'main') as main:
             with self.assertRaises(w.Rejected):self.session.install_loader(self.second,True)
             main.assert_not_called()
+
+    def test_checked_factory_address_recovers_pre_start_mismatch_without_firmware(self):
+        w.private_json(self.directory/'gui-state.json',{'factory_write_attempted':True})
+        self.session.load(self.directory)
+        info={'firmware':'1.6.3','identity':'ECO-78000001','mac':self.profile['mac'],'reported_ip':'192.0.2.20'}
+        before={p.name:p.read_bytes() for p in self.directory.glob('*.bin')}
+        with patch.object(w,'discover',return_value=('192.0.2.20',b'',info)),patch.object(w,'main') as main:
+            profile=self.session.check_factory_address('192.0.2.20')
+            main.assert_not_called()
+        self.assertEqual(profile['stock_host'],'192.0.2.20');self.assertEqual(profile['stock_mac'],self.profile['mac'])
+        self.assertEqual(self.session.phase,'ready')
+        self.assertFalse(json.loads((self.directory/'gui-state.json').read_text())['factory_write_attempted'])
+        self.assertEqual(before,{p.name:p.read_bytes() for p in self.directory.glob('*.bin')})
+        self.assertEqual(len(list(self.directory.glob('factory-address-check-*.json'))),1)
+
+    def test_factory_address_recovery_rejects_changed_identity_mac_or_version(self):
+        self.session.load(self.directory)
+        original=(self.directory/'profile-private.json').read_bytes()
+        good={'firmware':'1.6.3','identity':'ECO-78000001','mac':self.profile['mac']}
+        for field,value in [('firmware','1.6.4'),('identity','ECO-78000002'),('mac','38:2b:78:00:00:02')]:
+            with self.subTest(field=field),patch.object(w,'discover',return_value=('192.0.2.20',b'',{**good,field:value})):
+                with self.assertRaises(w.Rejected):self.session.check_factory_address('192.0.2.20')
+                self.assertEqual((self.directory/'profile-private.json').read_bytes(),original)
+
+    def test_factory_address_recovery_never_clears_start_commit_or_unknown_history(self):
+        self.session.load(self.directory)
+        for phase in ('start_requested','loader_upload_started','commit_requested','future_unknown_phase'):
+            w.private_json(self.directory/'journal-test.json',[{'phase':phase}])
+            with self.subTest(phase=phase),patch.object(w,'discover') as discover:
+                with self.assertRaises(w.Rejected):self.session.check_factory_address('192.0.2.20')
+                discover.assert_not_called()
+
+    def test_verified_only_journal_is_retained_by_stock_check(self):
+        w.private_json(self.directory/'journal-test.json',[{'phase':'factory_verified'}])
+        self.session.load(self.directory)
+        before=(self.directory/'journal-test.json').read_bytes()
+        info={'firmware':'1.6.3','identity':'ECO-78000001','mac':self.profile['stock_mac']}
+        with patch.object(w,'discover',return_value=('192.168.4.1',b'',info)):
+            self.session.check_factory_address('192.168.4.1')
+        self.assertEqual((self.directory/'journal-test.json').read_bytes(),before)

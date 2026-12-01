@@ -84,6 +84,10 @@ class App:
         self.field(factory, 'Model from label', 'model', 0, choices=('RC-031W','SP-048W'))
         self.field(factory, 'Factory address', 'stock_host', 1)
         self.field(factory, 'Confirm station MAC', 'mac', 2)
+        recovery_actions=ttk.Frame(factory);recovery_actions.grid(row=3,column=0,columnspan=3,sticky='w',pady=6)
+        ttk.Button(recovery_actions,text='Open existing kit…',command=self.open_kit).pack(side='left',padx=(0,8))
+        self.stock_check_button=ttk.Button(recovery_actions,text='Check factory address for open kit',command=self.check_factory_address)
+        self.stock_check_button.pack(side='left')
         network = ttk.LabelFrame(advanced, text='2. Build images · reconnect to internet first', padding=10);network.pack(fill='x', pady=5)
         for row,(label,key) in enumerate([('Plug name','plug_name'),('Target Wi-Fi name','ssid'),('Wi-Fi password','password'),('Repeat password','repeat'),('New private kit folder','kit'),('Second backup file','second')]):
             self.field(network,label,key,row,secret=key in ('password','repeat'),browse=key in ('kit','second'))
@@ -162,6 +166,13 @@ class App:
             info=self.session.identify(v['stock_host'],v['model']);self.events.put(('identity',info))
         self.work(action)
 
+    def check_factory_address(self):
+        v=self.values_copy()
+        def action():
+            profile=self.session.check_factory_address(v['stock_host'])
+            self.events.put(('stock-checked',profile))
+        self.work(action)
+
     def build(self):
         v=self.values_copy()
         if not messagebox.askokcancel('Build private images','Reconnect this computer to internet access. Docker must be running and available in WSL. Building does not flash the plug. Continue?'):return
@@ -171,7 +182,7 @@ class App:
     def loader(self):
         v=self.values_copy();empty=self.empty.get()
         if not empty:messagebox.showerror('Empty outlets required','Unplug every load and check the empty-outlet box first.');return
-        if not messagebox.askyesno('Install loader','Reconnect to the factory plug network. This changes the plug firmware; recovery may require opening it. Install the identity-checked loader?'):return
+        if not messagebox.askyesno('Install loader','Connect to a network reaching the checked factory address. This changes the plug firmware; recovery may require opening it. Install the identity-checked loader?'):return
         self.work(lambda:self.session.install_loader(v['second'],empty))
 
     def finish(self):
@@ -191,6 +202,7 @@ class App:
     def refresh(self):
         self.find_button.configure(state='disabled' if self.busy else 'normal')
         self.convert_button.configure(state='normal' if not self.busy and self.auto_device else 'disabled')
+        self.stock_check_button.configure(state='normal' if not self.busy and self.session.kit else 'disabled')
         phases=[{'new','identified'},{'identified'},{'ready'},{'loader','verify'},{'new','identified','blocked','ready','loader','verify','done'}]
         for button,allowed in zip(self.buttons,phases):button.configure(state='normal' if not self.busy and self.session.phase in allowed else 'disabled')
 
@@ -217,14 +229,15 @@ class App:
             elif kind=='identity':
                 self.values['mac'].set(value.get('station_mac_candidate',value['mac']))
                 self.status.set('Identified '+value['identity']+' · review the model and station MAC, then build.')
-            elif kind=='loaded':
+            elif kind in ('loaded','stock-checked'):
+                self.values['stock_host'].set(value['stock_host'])
                 self.values['mac'].set(value['mac']);self.values['target_host'].set(value['target_host'])
                 self.values['plug_name'].set(value.get('plug_name','WiOn WeMo Plug'))
             elif kind=='error':
                 self.status.set('Stopped · '+value);messagebox.showerror('Stopped',value)
             elif kind=='done':
                 self.busy=False;self.bar.stop();self.refresh()
-                messages={'ready':'Images ready · reconnect to factory Wi-Fi, then install loader.',
+                messages={'ready':'Images ready · reach the checked factory address, then install loader.',
                           'loader':'Loader handoff · reconnect to target network, enter verified address, then Finish.',
                           'done':'Tasmota verified · test physical button and OFF after a cold power cycle.',
                           'verify':'Previous boot change recorded · Finish will verify only.'}

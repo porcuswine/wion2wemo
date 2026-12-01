@@ -1,5 +1,6 @@
 """GUI operations. Device writes always delegate to the existing checked flasher."""
 import json
+import uuid
 import os
 from pathlib import Path
 import subprocess
@@ -87,6 +88,31 @@ class Session:
             if self.phase == 'ready':
                 self.phase = 'loader'
         self.kit = directory
+        return profile
+
+    def check_factory_address(self, host):
+        w.require(self.kit is not None, 'Open the existing kit first')
+        directory, profile, _ = w.load_package(self.kit)
+        events = [e for p in directory.glob('journal-*.json') for e in json.loads(p.read_text())]
+        w.require(all(e['phase'] == 'factory_verified' for e in events),
+                  'A firmware START or later/unknown event is recorded. Keep the kit; do not repeat factory installation.')
+        ip, _, info = w.discover(host)
+        expected_macs = {w.mac(profile['mac']), w.mac(profile.get('stock_mac', profile['mac']))}
+        w.require(w.mac(info['mac']) in expected_macs and info['firmware'] == profile['stock_firmware']
+                  and info['identity'] == profile['stock_identity'],
+                  'Factory check rejected: this address does not match the kit device and firmware.')
+        state_path = directory/'gui-state.json'
+        old_state = json.loads(state_path.read_text()) if state_path.exists() else {}
+        w.private_json(directory/('factory-address-check-'+uuid.uuid4().hex+'.json'),
+                       {'previous_host':profile['stock_host'], 'previous_stock_mac':profile.get('stock_mac'),
+                        'observed':info, 'resolved_host':ip, 'firmware_commands_sent':False,
+                        'previous_gui_attempt_flag':bool(old_state.get('factory_write_attempted')),
+                        'journal_events_before_check':[e['phase'] for e in events]})
+        profile['stock_host'], profile['stock_mac'] = ip, w.mac(info['mac'])
+        w.private_json(directory/'profile-private.json', profile)
+        old_state.update({'factory_write_attempted':False, 'factory_checked_before_start':True})
+        w.private_json(state_path, old_state)
+        self.phase = 'ready'
         return profile
 
     def common(self, second):
