@@ -40,6 +40,30 @@ def discover(local_ip,index,identity,destination,timeout=12):
     raise w.Rejected('The selected stock plug did not answer. Target Wi-Fi must allow local device communication.')
 
 
+def discover_all(local_ip,index,destination,timeout=8):
+    """List stock plugs on one selected LAN; discovery only, no settings writes."""
+    packet=bytearray(128);now=datetime.datetime.now()
+    struct.pack_into('<HBBL',packet,24,now.year,now.month,now.day,now.hour*3600+now.minute*60+now.second)
+    found={}
+    with udp_socket(local_ip,index) as sock:
+        deadline=time.monotonic()+timeout;next_send=0
+        while time.monotonic()<deadline:
+            if time.monotonic()>=next_send:
+                for port in (25,5888):sock.sendto(packet,(destination,port))
+                next_send=time.monotonic()+2
+            try:data,peer=sock.recvfrom(4096)
+            except socket.timeout:continue
+            if len(data)!=struct.calcsize(w.DISCOVERY):continue
+            try:
+                info=w.parse_discovery(data);address=w.mac(info['mac'])
+                if info['firmware']!='1.6.3' or not address.startswith('38:2b:78:'):continue
+                if info['identity']!='ECO-'+address.replace(':','')[-8:].upper():continue
+                if not ipaddress.ip_address(peer[0]).is_private:continue
+            except (ValueError,w.Rejected,KeyError):continue
+            found[info['identity']]={'host':peer[0],'info':info}
+    return list(found.values())
+
+
 def control_packet(body,command,sequence,client,size):
     packet=bytearray(128);struct.pack_into('<IHHH',packet,0,command,0,sequence,size)
     for dest,src,length in ((10,0,6),(16,6,32),(48,38,32),(80,70,32)):packet[dest:dest+length]=body[src:src+length]

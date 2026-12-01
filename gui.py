@@ -61,7 +61,7 @@ class App:
         notebook.add(automatic_scroll,text='Convert a plug');notebook.add(advanced_scroll,text='Advanced / recovery')
         self.auto_device=None
         self.values['factory_ssid']=tk.StringVar(value='')
-        self.auto_summary=tk.StringVar(value='Click Find plug. The app connects, reads its identity, and returns to your original Wi-Fi.')
+        self.auto_summary=tk.StringVar(value='Click Find plug. If its setup hotspot is gone, enter its Wi-Fi name/password first; the app also searches that network.')
         ttk.Label(automatic,text='Find your plug, give it a name, then connect it to Wi-Fi.',font=('Segoe UI',13,'bold')).pack(anchor='w',pady=(0,12))
         choice=ttk.Frame(automatic);choice.pack(fill='x')
         self.factory_choice=ttk.Combobox(choice,textvariable=self.values['factory_ssid'],state='readonly')
@@ -144,13 +144,13 @@ class App:
         threading.Thread(target=worker,daemon=False).start()
 
     def auto_find(self):
-        selected=self.values['factory_ssid'].get() or None
-        def action():self.events.put(('auto-found',find_factory(selected,lambda text:self.events.put(('auto-progress',text)))))
+        values=self.values_copy();selected=values['factory_ssid'] or None
+        def action():self.events.put(('auto-found',find_factory(selected,lambda text:self.events.put(('auto-progress',text)),target_ssid=values['ssid'] or None,password=values['password'] or None)))
         self.work(action,automatic=True)
 
     def auto_convert(self):
         values=self.values_copy();empty=self.empty.get();device=self.auto_device
-        if not device or values['factory_ssid']!=device['factory_ssid']:
+        if not device or values['factory_ssid']!=device.get('selection',device['factory_ssid']):
             messagebox.showerror('Find the plug first','Choose the factory plug and click Find plug before converting.');return
         if not empty:messagebox.showerror('Empty outlets required','Unplug every load and check the empty-outlet box first.');return
         if not messagebox.askyesno('Convert this WiOn plug',device['factory_ssid']+' · '+values['model']+'\nStation MAC '+device['station_mac']+'\n\nConnect this plug to your Wi-Fi and install the included firmware? Keep the plug powered and empty.'):return
@@ -216,10 +216,11 @@ class App:
             elif kind=='auto-found':
                 self.factory_choice.configure(values=[x['ssid'] for x in value['choices']])
                 if value['needs_selection']:
-                    self.auto_device=None;self.status.set('Choose a factory hotspot, then click Find plug again.')
+                    self.auto_device=None;self.status.set('Choose your plug, then click Find plug again.')
                 else:
-                    self.auto_device=value;self.values['factory_ssid'].set(value['factory_ssid']);self.values['mac'].set(value['station_mac'])
-                    if not self.values['ssid'].get():self.values['ssid'].set(value.get('original_ssid',''))
+                    self.auto_device=value;self.values['factory_ssid'].set(value.get('selection',value['factory_ssid']));self.values['mac'].set(value['station_mac'])
+                    if value.get('mode')=='lan':self.values['ssid'].set(value['lan_ssid'])
+                    elif not self.values['ssid'].get():self.values['ssid'].set(value.get('original_ssid',''))
                     self.auto_summary.set(value['factory_ssid']+' · firmware '+value['info']['firmware']+' · station '+value['station_mac'])
                     self.status.set('Plug identified · enter target Wi-Fi and convert.')
             elif kind=='auto-complete':

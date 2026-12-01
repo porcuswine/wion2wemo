@@ -4,7 +4,7 @@ Download **WiOn2WeMo.exe** and run it. Python, WSL, Docker, Git and an internet 
 
 ## Convert a plug
 
-1. Power a supported factory RC-031W or SP-048W running1.6.3, with every outlet empty. Click **Find plug**. Select one if several factory hotspots appear.
+1. Power a supported factory RC-031W or SP-048W running1.6.3, with every outlet empty. Click **Find plug**. Select one if several plugs appear. If the setup hotspot is no longer visible after Wi-Fi setup, enter its target Wi-Fi name/password before clicking Find plug; the app searches that network too. A stock plug already on that network can be converted without resetting it or repeating network setup.
 2. Choose the model printed on its label. Enter a **Plug name**, target2.4GHz WPA2 Wi-Fi name and password twice.
 3. Confirm empty outlets and press **Convert plug**. Leave it powered and wait for completion. The app connects to the plug and target network automatically, prepares settings locally, verifies identity/images and recovery copies, installs firmware, authenticates the final plug and restores the computer connection.
 4. Test the physical button and OFF after a cold power-up with outlets still empty. Compatible Echo discovery/control requires local network communication.
