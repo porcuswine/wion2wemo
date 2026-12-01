@@ -1,6 +1,6 @@
 # wion2wemo
 
-**Preview downloads withdrawn pending Defender review.** A user reports `Trojan:Win32/Bearfoos.A!ml` for the v0.2.1 executable. This is under investigation; do not disable protection or treat prior functional tests as malware clearance. The related prebuilt previews are retained as drafts for exact-file investigation.
+**v0.2.0/v0.2.1 downloads remain withdrawn pending Defender review.** A user reports `Trojan:Win32/Bearfoos.A!ml` before opening v0.2.1. The byte-identical file scanned with no threats on hosted Defender, whose cloud mode differs from the user PC. A user-requested v0.2.2 metadata-only rebuild adds normal Windows version resources and a visible version label; firmware and conversion behavior are unchanged. Its Defender gate runs before packaged execution/publication. This controlled download test is not a claim that Microsoft cleared either build; leave protections enabled.
 
 Convert reviewed factory WiOn ESP8266 plugs to a small Tasmota build with local WeMo emulation. Home Assistant is not required.
 

@@ -1,6 +1,6 @@
 # Windows app — prebuilt firmware
 
-**Downloads withdrawn pending antivirus review.** The v0.2.1 executable was reported as Bearfoos.A!ml by Defender. Keep it quarantined while the exact artifact is investigated. Functional/package tests did not constitute antivirus validation.
+**Earlier previews withdrawn pending antivirus review.** v0.2.1 was reported as Bearfoos.A!ml before opening. An exact-file hosted Defender custom scan found no threats, with cloud reporting off. v0.2.2 is a controlled normal-version-metadata rebuild; firmware/functions remain unchanged. Its new explicit Defender gate precedes packaged execution/upload. User cloud-detection acceptance remains unverified; a successful functional test is not antivirus clearance.
 
 Download **WiOn2WeMo.exe** and run it. Python, WSL, Docker, Git and an internet download are **not required**. The executable includes its runtime and the reviewed firmware. It is an unsigned preview; Windows may ask you to allow it to run. Administrator permission is used for temporary Wi-Fi addressing and a narrow local UDP reply rule. Windows may also require location access to scan Wi-Fi.
 
@@ -38,7 +38,7 @@ python -m unittest discover -s . -p "test_*.py"
 python verify_release.py
 python gui.py
 python -m pip install pyinstaller==6.22.3
-python -m PyInstaller --noconfirm --onefile --windowed --uac-admin --name WiOn2WeMo --add-data "firmware:firmware" gui.py
+python -m PyInstaller --noconfirm --onefile --windowed --uac-admin --name WiOn2WeMo --version-file version_info.txt --add-data "firmware:firmware" gui.py
 ```
 
 The Windows workflow produces a single executable and a GUI screenshot. The generic firmware and license are embedded in that executable; an existing kit remains separate and private. Maintainer compilation tools are not used by the app.
