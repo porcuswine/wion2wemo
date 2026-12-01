@@ -18,6 +18,8 @@ Keep all outlets empty during conversion and hardware checks. Backups are taken 
 
 ## Windows desktop app
 
+The next version, v0.2.3, adds optional **Save Wi-Fi on this PC** / **Forget saved Wi-Fi**, backed by Windows Credential Manager. Saved details fill in on launch and remain ready between plugs. Each successful automatic conversion gets fresh default recovery paths. Firmware is unchanged from v0.2.2.
+
 The [Windows app](docs/windows.md) is self-contained: run the executable, find the plug, enter its name and target Wi-Fi, then Convert. Prebuilt firmware and Python/Tk are included. No WSL, Docker, Python/Git installation, runtime compilation or internet image download is required. The outdoor connected-stock path is physically verified; the advanced tab retains checked recovery controls.
 
 ## Legacy command-line setup

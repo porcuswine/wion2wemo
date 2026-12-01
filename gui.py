@@ -12,6 +12,7 @@ from gui_backend import Session
 from auto_setup import find_factory, AutomaticSetup
 import wion_flash as w
 from plug_name import names
+from saved_wifi import WindowsStore, CredentialError
 
 
 class Log:
@@ -41,13 +42,13 @@ class App:
     def __init__(self, root):
         self.root, self.events, self.busy = root, queue.Queue(), False
         self.session = Session(lambda text:self.events.put(('log', text)))
-        root.title('WiOn → WeMo v0.2.2')
+        root.title('WiOn → WeMo v0.2.3')
         root.geometry('850x790')
         root.minsize(740, 700)
         root.protocol('WM_DELETE_WINDOW', self.close)
         outer = ttk.Frame(root, padding=20); outer.pack(fill='both', expand=True)
         ttk.Label(outer, text='WiOn → WeMo', font=('Segoe UI', 21, 'bold')).pack(anchor='w')
-        ttk.Label(outer, text='RC-031W / SP-048W · Factory firmware 1.6.3 · Prebuilt app v0.2.2', padding=(0,4,0,10)).pack(anchor='w')
+        ttk.Label(outer, text='RC-031W / SP-048W · Factory firmware 1.6.3 · Prebuilt app v0.2.3', padding=(0,4,0,10)).pack(anchor='w')
         self.status = tk.StringVar(value='Ready · Find a factory WiOn plug to begin.')
         ttk.Label(outer, textvariable=self.status, wraplength=750).pack(anchor='w', pady=(0,10))
         self.values = {key:tk.StringVar(value=value) for key,value in {
@@ -55,6 +56,16 @@ class App:
             'repeat':'', 'kit':str(Path(os.environ.get('LOCALAPPDATA', Path.home()))/'wion2wemo'/datetime.datetime.now().strftime('%Y%m%d-%H%M%S')),
             'second':str(Path.home()/'wion2wemo-recovery'/datetime.datetime.now().strftime('%Y%m%d-%H%M%S')/'after-loader.bin'),
             'target_host':''}.items()}
+        self.default_kit=self.values['kit'].get();self.default_second=self.values['second'].get()
+        self.saved_network=None;self.wifi_store=None
+        self.wifi_note=tk.StringVar(value='Optional · save one network for your Windows account on this PC.')
+        try:
+            self.wifi_store=WindowsStore();self.saved_network=self.wifi_store.load()
+            if self.saved_network:
+                self.values['ssid'].set(self.saved_network[0])
+                for key in ('password','repeat'):self.values[key].set(self.saved_network[1])
+                self.wifi_note.set('Saved Wi-Fi filled in · ready for the next plug.')
+        except CredentialError as error:self.wifi_note.set(str(error))
         notebook=ttk.Notebook(outer);notebook.pack(fill='both',expand=True)
         automatic_scroll=ScrollableFrame(notebook);advanced_scroll=ScrollableFrame(notebook)
         automatic=automatic_scroll.content;advanced=advanced_scroll.content
@@ -71,6 +82,12 @@ class App:
         form=ttk.Frame(automatic);form.pack(fill='x')
         for row,(label,key) in enumerate([('Model from label','model'),('Plug name','plug_name'),('Target Wi-Fi name','ssid'),('Wi-Fi password','password'),('Repeat password','repeat')]):
             self.field(form,label,key,row,secret=key in ('password','repeat'),browse=key in ('kit','second'),choices=('RC-031W','SP-048W') if key=='model' else None)
+        wifi_actions=ttk.Frame(automatic);wifi_actions.pack(fill='x',pady=(6,0))
+        self.save_wifi_button=ttk.Button(wifi_actions,text='Save Wi-Fi on this PC',command=self.save_wifi)
+        self.save_wifi_button.pack(side='left',padx=(0,8))
+        self.forget_wifi_button=ttk.Button(wifi_actions,text='Forget saved Wi-Fi',command=self.forget_wifi)
+        self.forget_wifi_button.pack(side='left')
+        ttk.Label(automatic,textvariable=self.wifi_note,wraplength=740).pack(anchor='w',pady=(4,0))
         self.name_preview=tk.StringVar()
         ttk.Label(automatic,textvariable=self.name_preview,wraplength=740).pack(anchor='w',pady=(6,0))
         for key in ('plug_name','mac'):self.values[key].trace_add('write',self.update_name_preview)
@@ -104,6 +121,39 @@ class App:
         self.log=scrolledtext.ScrolledText(outer,height=5,state='disabled',wrap='word');self.log.pack(fill='x',expand=False,pady=8)
         ttk.Label(outer,text='Keep the plug powered and every outlet empty until conversion finishes.',wraplength=750).pack(anchor='w')
         self.refresh();root.after(100,self.poll)
+
+    def save_wifi(self):
+        if self.busy or not self.wifi_store:return
+        try:
+            v=self.values_copy()
+            self.wifi_store.save(v['ssid'],v['password'],v['repeat'])
+            self.saved_network=(v['ssid'],v['password'])
+            self.wifi_note.set('Saved in Windows Credential Manager · filled in next time you open the app.')
+        except CredentialError as error:messagebox.showerror('Wi-Fi was not saved',str(error))
+
+    def forget_wifi(self):
+        if self.busy or not self.wifi_store:return
+        try:
+            self.wifi_store.forget();self.saved_network=None
+            for key in ('ssid','password','repeat'):self.values[key].set('')
+            self.wifi_note.set('Saved Wi-Fi forgotten. Existing plug recovery files are unchanged.')
+        except CredentialError as error:messagebox.showerror('Could not forget Wi-Fi',str(error))
+
+    def clear_unsaved_password(self, values):
+        if self.saved_network!=(values['ssid'],values['password']):
+            self.values['password'].set('');self.values['repeat'].set('')
+
+    def next_plug(self):
+        stamp=datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+        if self.values['kit'].get()==self.default_kit:
+            self.default_kit=str(Path(os.environ.get('LOCALAPPDATA',Path.home()))/'wion2wemo'/stamp)
+            self.values['kit'].set(self.default_kit)
+        if self.values['second'].get()==self.default_second:
+            self.default_second=str(Path.home()/'wion2wemo-recovery'/stamp/'after-loader.bin')
+            self.values['second'].set(self.default_second)
+        self.empty.set(False)
+        self.values['factory_ssid'].set('');self.values['mac'].set('')
+        self.auto_summary.set('Plug completed. Click Find plug for the next one; confirm its model and empty outlets.')
 
     def update_name_preview(self,*_):
         address=self.values['mac'].get()
@@ -158,7 +208,7 @@ class App:
             workflow=AutomaticSetup(device,lambda text:self.events.put(('auto-progress',text)))
             result=workflow.run(values['model'],values['ssid'],values['password'],values['repeat'],values['kit'],values['second'],empty,plug_name=values['plug_name'])
             self.events.put(('auto-complete',result))
-        self.work(action,automatic=True);self.values['password'].set('');self.values['repeat'].set('')
+        self.work(action,automatic=True);self.clear_unsaved_password(values)
 
     def identify(self):
         v=self.values_copy()
@@ -176,7 +226,7 @@ class App:
     def build(self):
         v=self.values_copy()
         self.work(lambda:self.session.build(v['kit'],v['mac'],v['ssid'],v['password'],v['repeat'],plug_name=v['plug_name']))
-        self.values['password'].set('');self.values['repeat'].set('')
+        self.clear_unsaved_password(v)
 
     def loader(self):
         v=self.values_copy();empty=self.empty.get()
@@ -199,6 +249,8 @@ class App:
         self.work(action)
 
     def refresh(self):
+        for button in (self.save_wifi_button,self.forget_wifi_button):
+            button.configure(state='normal' if not self.busy and self.wifi_store else 'disabled')
         self.find_button.configure(state='disabled' if self.busy else 'normal')
         self.convert_button.configure(state='normal' if not self.busy and self.auto_device else 'disabled')
         self.stock_check_button.configure(state='normal' if not self.busy and self.session.kit else 'disabled')
@@ -224,7 +276,7 @@ class App:
                     self.auto_summary.set(value['factory_ssid']+' · firmware '+value['info']['firmware']+' · station '+value['station_mac'])
                     self.status.set('Plug identified · enter target Wi-Fi and convert.')
             elif kind=='auto-complete':
-                self.auto_device=None
+                self.auto_device=None;self.next_plug()
                 self.events.put(('log','Recovery files saved to '+value['kit']))
                 self.status.set('Tasmota verified · computer network restored.' if value['computer_network_restored'] else 'Plug verified · computer Wi-Fi needs attention; see the log.')
             elif kind=='identity':

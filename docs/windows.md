@@ -13,6 +13,14 @@ Download **WiOn2WeMo.exe** and run it. Python, WSL, Docker, Git and an internet 
 
 The network must allow devices to communicate. Guest/client isolation can prevent discovery and Alexa control. The app does not change router rules. The initial stock network discovery check happens before any firmware upload; it stops with an explanation if the plug cannot be reached. Network changes may leave a stock plug on the selected network even if later discovery fails.
 
+## Remember Wi-Fi for more plugs
+
+Enter the target Wi-Fi name and password twice, then click **Save Wi-Fi on this PC**. Saving is optional. The app remembers one network in Windows Credential Manager for the current Windows account on this PC, fills it in next launch, and keeps it ready between conversions. Saving again replaces that one saved network. Edited details are saved only when you click Save again.
+
+**Forget saved Wi-Fi** removes the saved entry and clears the form. It does not erase existing private plug kits/recovery files, which already contain the settings needed for recovery. No plaintext preferences file or cloud upload is added. If Windows cannot read or save credentials, the app reports that and you can still enter them manually. Source runs on other operating systems do not offer persistent saving.
+
+After a successful automatic conversion, the app creates fresh default kit/backup paths for the next plug and resets the empty-outlet confirmation. Custom paths in Advanced are preserved and must be changed manually before another conversion.
+
 ## Names and recovery
 
 A friendly name becomes its Tasmota/WeMo name. `Patio Lights` becomes a network hostname such as `patio-lights-000001`, including the plug suffix to distinguish devices. Names allow31 UTF-8 bytes; the app previews the safe hostname. Existing router or Alexa labels may be cached. Hostname resolution depends on network DNS.
