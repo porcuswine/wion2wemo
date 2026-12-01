@@ -3,6 +3,7 @@ $reportDir = Join-Path $PWD 'audit-report'
 New-Item -ItemType Directory -Path $reportDir -Force | Out-Null
 $report = [ordered]@{ asset_id = 815149418; expected_sha256 = '0b8af8ae383e987369a93ab136ebff9010937a54691413d41ca1dcd3f5fd39e1'; executed = $false; sample_uploads_allowed = $false; status = 'not_scanned' }
 $originalConsent = $null
+$path = $null
 try {
   $preference = Get-MpPreference
   $originalConsent = [int]$preference.SubmitSamplesConsent
@@ -43,7 +44,9 @@ Path(os.environ['WION_AUDIT_DESTINATION']).write_bytes(b)
   $report.status = 'audit_unavailable_or_failed'
   $report.error = $_.Exception.Message
 } finally {
-  if ($null -ne $originalConsent) {
+  if ($path -and (Test-Path -LiteralPath $path)) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue }
+  $report.exact_file_deleted_before_preference_restore = (-not $path -or -not (Test-Path -LiteralPath $path))
+  if ($null -ne $originalConsent -and $report.exact_file_deleted_before_preference_restore) {
     try { Set-MpPreference -SubmitSamplesConsent $originalConsent; $report.sample_preference_restored = ([int](Get-MpPreference).SubmitSamplesConsent -eq $originalConsent) }
     catch { $report.sample_preference_restored = $false }
   }
