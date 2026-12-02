@@ -14,6 +14,7 @@ from auto_setup import find_factory, AutomaticSetup
 import wion_flash as w
 from plug_name import names
 from saved_wifi import WindowsStore, CredentialError
+from udp_transport import safe_error
 
 
 class Log:
@@ -43,13 +44,13 @@ class App:
     def __init__(self, root):
         self.root, self.events, self.busy = root, queue.Queue(), False
         self.session = Session(lambda text:self.events.put(('log', text)))
-        root.title('WiOn → WeMo v0.2.3')
+        root.title('WiOn → WeMo v0.2.4')
         root.geometry('850x790')
         root.minsize(740, 700)
         root.protocol('WM_DELETE_WINDOW', self.close)
         outer = ttk.Frame(root, padding=20); outer.pack(fill='both', expand=True)
         ttk.Label(outer, text='WiOn → WeMo', font=('Segoe UI', 21, 'bold')).pack(anchor='w')
-        ttk.Label(outer, text='RC-031W / SP-048W · Factory firmware 1.6.3 · Prebuilt app v0.2.3', padding=(0,4,0,10)).pack(anchor='w')
+        ttk.Label(outer, text='RC-031W / SP-048W · Factory firmware 1.6.3 · Prebuilt app v0.2.4', padding=(0,4,0,10)).pack(anchor='w')
         self.status = tk.StringVar(value='Ready · Find a factory WiOn plug to begin.')
         ttk.Label(outer, textvariable=self.status, wraplength=750).pack(anchor='w', pady=(0,10))
         self.values = {key:tk.StringVar(value=value) for key,value in {
@@ -190,7 +191,7 @@ class App:
                     action()
             except Exception as error:
                 # Only controlled validation messages are displayed; never raw URLs/worker output.
-                self.events.put(('error',str(error) if isinstance(error,w.Rejected) else type(error).__name__+'; inspect the private kit and journal. No automatic retry.'))
+                self.events.put(('error',str(error) if isinstance(error,w.Rejected) else safe_error(error)))
             finally:self.events.put(('done',None))
         threading.Thread(target=worker,daemon=False).start()
 

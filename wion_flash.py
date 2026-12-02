@@ -19,6 +19,7 @@ import time
 import urllib.parse
 import urllib.request
 from private_files import check_private, private_directory
+from udp_transport import configure_udp
 
 LIMIT = 0x7B000
 FLASH = 0x100000
@@ -143,6 +144,7 @@ def discover(host, timeout=6):
     struct.pack_into('<HBBL', packet, 24, now.year, now.month, now.day,
                      now.hour * 3600 + now.minute * 60 + now.second)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        configure_udp(sock)
         sock.bind(('', 8900))
         sock.settimeout(0.4)
         for port in [5888, 25]:
@@ -181,6 +183,7 @@ def start_ack(reply, packet):
 
 def stock_upload(ip, discovery, images, journal):
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        configure_udp(sock)
         sock.settimeout(0.4)
         for bank in [2, 1]:
             image = images[bank]

@@ -6,11 +6,13 @@ import socket
 import struct
 import time
 import wion_flash as w
+from udp_transport import configure_udp
 
 
 def udp_socket(local_ip,index,port=8900):
     sock=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
     try:
+        configure_udp(sock)
         sock.setsockopt(socket.SOL_SOCKET,socket.SO_BROADCAST,1)
         if hasattr(socket,'IP_UNICAST_IF'):sock.setsockopt(socket.IPPROTO_IP,socket.IP_UNICAST_IF,struct.pack('!I',index))
         elif __import__('os').name=='nt':sock.setsockopt(socket.IPPROTO_IP,31,struct.pack('!I',index))

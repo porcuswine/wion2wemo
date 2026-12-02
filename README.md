@@ -2,7 +2,9 @@
 
 Convert supported WiOn smart plugs to local control over Wi-Fi, without opening them. The self-contained Windows app installs Tasmota with WeMo emulation, allowing compatible Amazon Echo devices to control the plugs without Home Assistant or the WiOn cloud.
 
-**v0.2.3: optional saved Wi-Fi.** Download the [Windows app](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.3). Save one target network in Windows Credential Manager and reuse it across plugs and app launches, or forget it from the app.83 native Windows tests, packaging checks and the pre-execution Defender gate passed. Firmware is unchanged from the physically tested v0.2.2 build. Earlier v0.2.0/v0.2.1 downloads remain withdrawn after a Defender report; leave protections enabled.
+**v0.2.4: Windows Wi-Fi setup fix.** Download the [Windows app](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.4). Fixes a Windows UDP connection reset during factory-network discovery/provisioning; firmware and saved Wi-Fi behavior are unchanged.
+
+Optional saved Wi-Fi uses Windows Credential Manager, so you can reuse one target network across plugs and app launches or forget it from the app. Firmware is unchanged from the physically tested v0.2.2 build. Earlier v0.2.0/v0.2.1 downloads remain withdrawn after a Defender report; leave protections enabled.
 
 The converter uses the factory updater to install a temporary loader, verifies recovery backups, then installs Tasmota. It is separate from Tuya-Convert and from ESPHome's native OTA updater.
 

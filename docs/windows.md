@@ -1,6 +1,8 @@
 # Windows app — prebuilt firmware
 
-**v0.2.3 adds optional saved Wi-Fi.** Download the [single executable](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.3). Native Windows credential lifecycle/UI tests, packaging and the pre-execution Defender gate passed. Firmware/conversion behavior is unchanged from the physically tested v0.2.2 build. Earlier previews remain withdrawn after the Defender report; hosted scans are not universal antivirus clearance. Keep protections enabled.
+**v0.2.4 fixes a Windows UDP connection reset during factory Wi-Fi setup.** It disables Winsock's ICMP port-unreachable reporting on discovery/control UDP sockets, so probing an unused port does not abort discovery. TCP/firmware transfer failures still stop without automatic retry. Firmware is unchanged from v0.2.3. [Download v0.2.4](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.4).
+
+The app retains optional saved Wi-Fi in Windows Credential Manager. Earlier previews remain withdrawn after the Defender report; hosted scans are not universal antivirus clearance. Keep protections enabled.
 
 Download **WiOn2WeMo.exe** and run it. Python, WSL, Docker, Git and an internet download are **not required**. The executable includes its runtime and the reviewed firmware. It is an unsigned preview; Windows may ask you to allow it to run. Administrator permission is used for temporary Wi-Fi addressing and a narrow local UDP reply rule. Windows may also require location access to scan Wi-Fi.
 
