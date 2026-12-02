@@ -53,6 +53,7 @@ jobs:
           path: |
             preview.png
             web-access-preview.png
+            saved-plugs-preview.png
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

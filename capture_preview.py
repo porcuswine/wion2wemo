@@ -53,4 +53,16 @@ if __name__=='__main__':
         dialog.window.update();time.sleep(.3);dialog.window.update()
         capture(dialog.window,'web-access-preview.png')
         dialog.close()
+        from plug_library_ui import SavedPlugsDialog
+        from saved_plugs import Summary
+        class PreviewStore:
+            skipped=0
+            def list(self):
+                return [Summary('Patio Lights','38:2b:78:00:00:01','patio-lights-000001','http://192.0.2.20/','admin'),
+                        Summary('Desk Lamp','38:2b:78:00:00:02','desk-lamp-000002','http://192.0.2.21/','admin')]
+        library=SavedPlugsDialog(root,PreviewStore())
+        library.tree.selection_set('38:2b:78:00:00:01');library.selection_changed()
+        library.window.update();time.sleep(.3);library.window.update()
+        capture(library.window,'saved-plugs-preview.png')
+        library.window.destroy()
     finally:root.destroy()

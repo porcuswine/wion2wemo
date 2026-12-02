@@ -44,13 +44,13 @@ class App:
     def __init__(self, root):
         self.root, self.events, self.busy = root, queue.Queue(), False
         self.session = Session(lambda text:self.events.put(('log', text)))
-        root.title('WiOn → WeMo v0.2.7-dev (local)')
+        root.title('WiOn → WeMo v0.2.7')
         root.geometry('850x790')
         root.minsize(740, 700)
         root.protocol('WM_DELETE_WINDOW', self.close)
         outer = ttk.Frame(root, padding=20); outer.pack(fill='both', expand=True)
         ttk.Label(outer, text='WiOn → WeMo', font=('Segoe UI', 21, 'bold')).pack(anchor='w')
-        ttk.Label(outer, text='RC-031W / SP-048W · Factory firmware 1.6.3 · Prebuilt app v0.2.7-dev (local)', padding=(0,4,0,10)).pack(anchor='w')
+        ttk.Label(outer, text='RC-031W / SP-048W · Factory firmware 1.6.3 · Prebuilt app v0.2.7', padding=(0,4,0,10)).pack(anchor='w')
         self.access_kit = None
         self.status = tk.StringVar(value='Ready · Find a factory WiOn plug to begin.')
         ttk.Label(outer, textvariable=self.status, wraplength=750).pack(anchor='w', pady=(0,10))

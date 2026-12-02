@@ -7,6 +7,6 @@ VSVersionInfo(
     StringStruct('InternalName', 'WiOn2WeMo'),
     StringStruct('OriginalFilename', 'WiOn2WeMo.exe'),
     StringStruct('ProductName', 'WiOn2WeMo'),
-    StringStruct('ProductVersion', '0.2.7-dev-local')
+    StringStruct('ProductVersion', '0.2.7')
   ])]), VarFileInfo([VarStruct('Translation', [1033, 1200])])]
 )

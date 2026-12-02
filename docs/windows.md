@@ -1,20 +1,20 @@
 # Windows app — prebuilt firmware
 
-**v0.2.6 adds Plug web access.** The app shows the completed plug’s saved address, username and masked web password, with Show/Copy and Open web page controls. Existing private kits work too. Firmware is unchanged from v0.2.5. All 105 native Windows tests, packaged-app and Defender gates passed. [Download v0.2.6](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.6).
+**v0.2.7 adds Saved plugs.** Store each plug’s web login in Windows Credential Manager, then reopen it by name without choosing kit folders. It retains the masked web-access panel from v0.2.6. Firmware is unchanged. The native Windows build is being validated; the current downloadable [app is v0.2.6](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.6).
 
 The app retains optional saved Wi-Fi in Windows Credential Manager. Earlier previews remain withdrawn after the Defender report; hosted scans are not universal antivirus clearance. Keep protections enabled.
 
 Download **WiOn2WeMo.exe** and run it. Python, WSL, Docker, Git and an internet download are **not required**. The executable includes its runtime and the reviewed firmware. It is an unsigned preview; Windows may ask you to allow it to run. Administrator permission is used for temporary Wi-Fi addressing and a narrow local UDP reply rule. Windows may also require location access to scan Wi-Fi.
 
-## Local development: Saved plugs library (unpublished)
+## Saved plugs library
 
-The local `saved-plugs-local` branch adds **Saved plugs…** beside Plug web access. This work has not been pushed, packaged, or published; the downloadable app above remains v0.2.6.
+Open **Saved plugs…** beside Plug web access to manage logins saved for your Windows account on this PC.
 
 Use **Save to library** in a completed plug’s web-access panel, or **Import saved kit…** in Saved plugs. Saving is explicit. Each plug gets a separate current-user Windows Credential Manager entry keyed by station MAC, containing its saved name, address, username and password. There is no plaintext library/index or non-Windows credential fallback. The existing Wi-Fi credential is separate.
 
 The library lists plug names, MACs and saved addresses. **Open login…** retrieves the selected login without needing its kit again. **Edit saved details…** updates only this PC’s saved name, private IP, username or password: it does not change settings on the plug. **Forget** removes only that entry; recovery kits and device firmware remain untouched. Keep recovery kits separately, even after saving logins. The saved address can become stale after DHCP changes.
 
-Native Windows API, UI and executable validation for this unpublished change is pending; local API-emulation and action tests are included. No external CI is triggered while the work is held local.
+Saving to the library is separate from conversion. Existing converted plugs need no reflashing: import their completed private kits or use Save to library in Plug web access.
 
 ## Convert a plug
 
