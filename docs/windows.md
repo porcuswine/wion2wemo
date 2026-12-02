@@ -1,6 +1,6 @@
 # Windows app — prebuilt firmware
 
-**v0.2.6 adds Plug web access.** The app shows the completed plug’s saved address, username and masked web password, with Show/Copy and Open web page controls. Existing private kits work too. Firmware is unchanged from v0.2.5. This source update awaits native Windows packaging and release. The current downloadable [app is v0.2.5](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.5).
+**v0.2.6 adds Plug web access.** The app shows the completed plug’s saved address, username and masked web password, with Show/Copy and Open web page controls. Existing private kits work too. Firmware is unchanged from v0.2.5. All 105 native Windows tests, packaged-app and Defender gates passed. [Download v0.2.6](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.6).
 
 The app retains optional saved Wi-Fi in Windows Credential Manager. Earlier previews remain withdrawn after the Defender report; hosted scans are not universal antivirus clearance. Keep protections enabled.
 
@@ -35,6 +35,8 @@ The login password is separate from the Wi-Fi password. Keep it and the recovery
 
 A friendly name becomes its Tasmota/WeMo name. `Patio Lights` becomes a network hostname such as `patio-lights-000001`, including the plug suffix to distinguish devices. Names allow31 UTF-8 bytes; the app previews the safe hostname. Existing router or Alexa labels may be cached. Hostname resolution depends on network DNS.
 
+The two supported models currently share the same firmware templates, relay/button pins and flash layout. The selection records a model tag; switching between these two choices does not select different control logic. It does not establish compatibility with any other model or firmware.
+
 Private settings and two post-loader recovery copies are stored automatically under the current Windows user's profile. They contain credentials; keep them private. Two copies on one computer do not protect against disk loss. **Advanced / recovery** allows choosing separate locations, including another disk, and opening an existing kit. Never erase journals to restart a firmware upload. An interrupted boot transition can require wired recovery.
 
 For an address change before upload: open the kit near the top of Advanced, enter the current Factory address, then use **Check factory address for open kit**. This sends discovery only and validates exact identity, version and the reviewed MAC. Any journal START/upload/commit/unknown event prevents restarting factory installation. A checked pre-START rejection can be recovered while preserving its history. Install loader remains a separate explicit action. This is a troubleshooting feature; normal conversion requires no address entry.
@@ -62,6 +64,10 @@ python -m PyInstaller --noconfirm --onefile --windowed --uac-admin --name WiOn2W
 The Windows workflow produces a single executable and a GUI screenshot. The generic firmware and license are embedded in that executable; an existing kit remains separate and private. Maintainer compilation tools are not used by the app.
 
 ## Tested executable
+
+v0.2.6 is the unchanged executable from Windows workflow run [46982922308](https://github.com/porcuswine/wion2wemo/actions/runs/46982922308), build source `226356b3cb41153a961424150f7392bafab51edc`. All 105 native tests, source/packaged launch, bundle personalization and pre-execution Defender checks passed. The masked web-access panel was visually inspected from the native Windows capture. Executable: 13,269,918 bytes; SHA-256 `7a44309155ec058c7892ebc847df165955162f0b494c1261abaf6669589de717`. Firmware is unchanged; no existing plug needs reflashing to use the saved-kit login panel.
+
+### Historical v0.2.2 physical test
 
 v0.2.2 publishes the identical executable from workflow run 46551350330 (build source d63ee086579c79be4cd3320060cd262311165d4e); documentation-only updates do not rebuild it. It is 13,232,523 bytes. SHA-256:
 
