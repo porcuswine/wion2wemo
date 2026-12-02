@@ -114,7 +114,7 @@ class TestConverter(unittest.TestCase):
         fake=unittest.mock.MagicMock()
         fake.__enter__.return_value=fake
         fake.recvfrom.side_effect=socket.timeout
-        with patch.object(w.socket,'socket',return_value=fake),\
+        with patch.object(w,'configure_udp'),patch.object(w.socket,'socket',return_value=fake),\
              patch.object(w.socket,'create_connection') as tcp,\
              patch.object(w.time,'monotonic',side_effect=[0,1,7]):
             with self.assertRaises(w.Rejected):
@@ -135,7 +135,7 @@ class TestConverter(unittest.TestCase):
         completed=bytearray(128);struct.pack_into('<IH',completed,0,328195,0)
         tcp.recv.return_value=bytes(completed)
         phases=[]
-        with patch.object(w.socket,'socket',return_value=udp),\
+        with patch.object(w,'configure_udp'),patch.object(w.socket,'socket',return_value=udp),\
              patch.object(w.socket,'create_connection',return_value=tcp):
             self.assertEqual(w.stock_upload('192.168.4.1',bytes(408),{1:b'one',2:b'two'},
                 lambda phase,**kw:phases.append(phase)),1)
@@ -146,7 +146,7 @@ class TestConverter(unittest.TestCase):
     def test_only_uncorrelated_replies_end_without_payload(self):
         udp=unittest.mock.MagicMock();udp.__enter__.return_value=udp
         udp.recvfrom.side_effect=[(bytes(128),('192.168.4.1',80)),socket.timeout]
-        with patch.object(w.socket,'socket',return_value=udp),\
+        with patch.object(w,'configure_udp'),patch.object(w.socket,'socket',return_value=udp),\
              patch.object(w.socket,'create_connection') as tcp,\
              patch.object(w.time,'monotonic',side_effect=[0,1,2,7]):
             with self.assertRaises(w.Rejected):

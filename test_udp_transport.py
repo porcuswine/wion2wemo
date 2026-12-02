@@ -11,9 +11,9 @@ import wion_flash as w
 class TestUDPTransport(unittest.TestCase):
     def test_windows_setting_is_applied_to_factory_udp_socket(self):
         sock=Mock()
-        with patch.object(transport.os,'name','nt'),patch.object(transport.socket,'SIO_UDP_CONNRESET',0x9800000c,create=True),patch.object(network.socket,'socket',return_value=sock):
+        with patch.object(transport.os,'name','nt'),patch.object(transport,'_disable_port_unreachable') as native,patch.object(network.socket,'socket',return_value=sock):
             self.assertIs(network.udp_socket('192.0.2.10',1),sock)
-        sock.ioctl.assert_called_once_with(0x9800000c,False)
+        native.assert_called_once_with(sock)
 
     def test_posix_does_not_apply_windows_ioctl(self):
         sock=Mock()
@@ -34,7 +34,7 @@ class TestUDPTransport(unittest.TestCase):
             data=bytearray(udp.sendto.call_args.args[0][:128]);struct.pack_into('<H',data,4,1932)
             return bytes(data),('192.0.2.10',80)
         udp.recvfrom.side_effect=reply
-        with patch.object(w.socket,'socket',return_value=udp),patch.object(w.socket,'create_connection',side_effect=ConnectionResetError) as tcp:
+        with patch.object(w,'configure_udp'),patch.object(w.socket,'socket',return_value=udp),patch.object(w.socket,'create_connection',side_effect=ConnectionResetError) as tcp:
             with self.assertRaises(ConnectionResetError):w.stock_upload('192.0.2.10',bytes(408),{1:b'one',2:b'two'},lambda *a,**kw:None)
         self.assertEqual(udp.sendto.call_count,1);tcp.assert_called_once()
 
