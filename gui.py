@@ -9,7 +9,7 @@ import threading
 import uuid
 import tkinter as tk
 from tkinter import filedialog, messagebox, scrolledtext, ttk
-from gui_backend import Session
+from gui_backend import Session, check_preflash_retry
 from auto_setup import find_factory, AutomaticSetup
 import wion_flash as w
 from plug_name import names
@@ -44,13 +44,13 @@ class App:
     def __init__(self, root):
         self.root, self.events, self.busy = root, queue.Queue(), False
         self.session = Session(lambda text:self.events.put(('log', text)))
-        root.title('WiOn → WeMo v0.2.4')
+        root.title('WiOn → WeMo v0.2.5')
         root.geometry('850x790')
         root.minsize(740, 700)
         root.protocol('WM_DELETE_WINDOW', self.close)
         outer = ttk.Frame(root, padding=20); outer.pack(fill='both', expand=True)
         ttk.Label(outer, text='WiOn → WeMo', font=('Segoe UI', 21, 'bold')).pack(anchor='w')
-        ttk.Label(outer, text='RC-031W / SP-048W · Factory firmware 1.6.3 · Prebuilt app v0.2.4', padding=(0,4,0,10)).pack(anchor='w')
+        ttk.Label(outer, text='RC-031W / SP-048W · Factory firmware 1.6.3 · Prebuilt app v0.2.5', padding=(0,4,0,10)).pack(anchor='w')
         self.status = tk.StringVar(value='Ready · Find a factory WiOn plug to begin.')
         ttk.Label(outer, textvariable=self.status, wraplength=750).pack(anchor='w', pady=(0,10))
         self.values = {key:tk.StringVar(value=value) for key,value in {
@@ -157,6 +157,19 @@ class App:
         self.values['factory_ssid'].set('');self.values['mac'].set('')
         self.auto_summary.set('Plug completed. Click Find plug for the next one; confirm its model and empty outlets.')
 
+    def prepare_retry_paths(self):
+        if not self.auto_device:return
+        kit=Path(self.values['kit'].get()).expanduser()
+        if not kit.exists():return
+        check_preflash_retry(kit,self.auto_device['station_mac'])
+        w.require(str(kit)==self.default_kit,'Existing custom kit preserved. Choose a new kit folder in Advanced, or reopen its recovery controls.')
+        stamp=datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex
+        self.default_kit=str(kit.parent/stamp);self.values['kit'].set(self.default_kit)
+        if self.values['second'].get()==self.default_second:
+            self.default_second=str(Path.home()/'wion2wemo-recovery'/stamp/'after-loader.bin')
+            self.values['second'].set(self.default_second)
+        self.events.put(('log','Previous attempt stopped before firmware installation. Old kit preserved at '+str(kit)+'. A new private folder is ready.'))
+
     def update_name_preview(self,*_):
         address=self.values['mac'].get()
         try:
@@ -201,6 +214,9 @@ class App:
         self.work(action,automatic=True)
 
     def auto_convert(self):
+        try:self.prepare_retry_paths()
+        except Exception as error:
+            messagebox.showerror('Recovery folder',str(error) if isinstance(error,w.Rejected) else safe_error(error));return
         values=self.values_copy();empty=self.empty.get();device=self.auto_device
         if not device or values['factory_ssid']!=device.get('selection',device['factory_ssid']):
             messagebox.showerror('Find the plug first','Choose the factory plug and click Find plug before converting.');return

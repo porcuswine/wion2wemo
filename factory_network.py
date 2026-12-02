@@ -74,8 +74,49 @@ def control_packet(body,command,sequence,client,size):
     return bytes(packet)
 
 
+def field(data,start,size):
+    return data[start:start+size].split(b'\0',1)[0].rstrip(b' ')
+
+
+def correlation_failures(reply,request):
+    if len(reply)<128:return ['short_header']
+    checks={'command':reply[0:4]==request[0:4], 'sequence':reply[6:8]==request[6:8],
+            'time':reply[116:120]==request[116:120], 'client':reply[124:128]==request[124:128],
+            'identity':field(reply,16,32)==field(request,16,32) and field(reply,80,32)==field(request,80,32)}
+    return [name for name,valid in checks.items() if not valid]
+
+
 def correlated(reply,request):
-    return len(reply)>=128 and all(reply[a:b]==request[a:b] for a,b in ((0,4),(6,8),(16,48),(80,112),(116,120),(124,128)))
+    return not correlation_failures(reply,request)
+
+
+def read_settings(sock,host,initial):
+    from collections import Counter
+    rejected=Counter();packets=0
+    # Only read requests are retried. The subsequent settings write remains exactly once.
+    for attempt in range(3):
+        sequence=secrets.randbelow(30000)+1;client=secrets.randbelow(0x7ffffffe)+1
+        request=control_packet(initial,327685,sequence,client,0)
+        sock.sendto(request,(host,80));deadline=time.monotonic()+3
+        while time.monotonic()<deadline:
+            try:packet,peer=sock.recvfrom(4096)
+            except socket.timeout:continue
+            packets+=1
+            if peer!=(host,80):rejected['peer']+=1;continue
+            failures=correlation_failures(packet,request)
+            if failures:
+                rejected.update(failures);continue
+            if len(packet)!=492 or struct.unpack_from('<H',packet,8)[0]!=364:
+                rejected['extent']+=1;continue
+            if struct.unpack_from('<H',packet,4)[0]!=0:
+                rejected['status']+=1;continue
+            body=packet[128:]
+            if any(field(body,start,size)!=field(initial,start,size) for start,size in ((0,6),(6,32),(70,32))):
+                rejected['body_identity']+=1;continue
+            return request,body
+    detail=', '.join(name+'='+str(count) for name,count in sorted(rejected.items())) or 'none'
+    raise w.Rejected('Stock settings read failed after 3 read-only requests; packets='+str(packets)+
+                     '; rejected: '+detail+'. No Wi-Fi settings or firmware written. Keep this message for diagnosis.')
 
 
 def wifi_body(original,ssid,password):
@@ -94,16 +135,11 @@ def provision(local_ip,index,identity,ssid,password):
     w.require(host=='192.168.4.1','Not connected to the selected factory hotspot')
     initial=bytearray(364)
     for dest,src,length in ((0,4,6),(6,10,32),(38,42,32),(70,74,32)):initial[dest:dest+length]=description[src:src+length]
-    sequence=secrets.randbelow(30000)+1;client=secrets.randbelow(0x7ffffffe)+1
-    request=control_packet(initial,327685,sequence,client,0)
     with udp_socket(local_ip,index) as sock:
-        sock.sendto(request,(host,80));deadline=time.monotonic()+5;reply=None
-        while time.monotonic()<deadline:
-            try:packet,peer=sock.recvfrom(4096)
-            except socket.timeout:continue
-            if peer[0]==host and correlated(packet,request):reply=packet;break
-        w.require(reply is not None and len(reply)==492 and struct.unpack_from('<HH',reply,4)[0]==0 and struct.unpack_from('<H',reply,8)[0]==364,'Correlated stock settings read failed')
-        body=reply[128:];prepared=wifi_body(body,ssid,password)
+        request,body=read_settings(sock,host,initial)
+        prepared=wifi_body(body,ssid,password)
+        sequence=struct.unpack_from('<H',request,6)[0]
+        client=struct.unpack_from('<I',request,124)[0]
         # Exactly one settings write, with all non-Wi-Fi bytes preserved.
         frame=control_packet(prepared,327684,sequence+1,client,364)+prepared
         sock.sendto(frame,(host,80))

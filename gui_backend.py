@@ -108,3 +108,14 @@ class Session:
             self.phase = 'blocked'
             w.main(['resume', *common, '--write', '--outlets-empty'],final_locator=final_locator)
         self.phase = 'done'
+
+
+def check_preflash_retry(kit,station_mac):
+    directory,profile,_=w.load_package(kit)
+    w.require(profile['mac']==w.mac(station_mac),'Existing kit belongs to another plug; preserve it and select a new folder in Advanced.')
+    events=[e for file in directory.glob('journal-*.json') for e in json.loads(file.read_text())]
+    state=directory/'gui-state.json'
+    attempted=state.exists() and bool(json.loads(state.read_text()).get('factory_write_attempted'))
+    w.require(not attempted and all(e.get('phase')=='factory_verified' for e in events),
+              'This kit may have attempted firmware installation. Keep it and use Advanced recovery; no fresh conversion was started.')
+    return True

@@ -23,7 +23,9 @@ class TestNetworkSetup(unittest.TestCase):
         identity='ECO-78000001';raw=bytearray(408);raw[4:10]=b'1.6.3\0';raw[10:42]=identity.encode().ljust(32,b'\0')
         sock=MagicMock();sock.__enter__.return_value=sock
         def reply(size):
-            request=sock.sendto.call_args.args[0];response=bytearray(request+bytes(364));struct.pack_into('<H',response,8,364)
+            request=sock.sendto.call_args.args[0];body=bytearray(364)
+            for dst,src,n in ((0,10,6),(6,16,32),(70,80,32)):body[dst:dst+n]=request[src:src+n]
+            response=bytearray(request+body);struct.pack_into('<H',response,8,364)
             return bytes(response),('192.168.4.1',80)
         sock.recvfrom.side_effect=reply
         with patch.object(network,'discover',return_value=('192.168.4.1',bytes(raw),{})),patch.object(network,'udp_socket',return_value=sock):

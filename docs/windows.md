@@ -1,6 +1,6 @@
 # Windows app — prebuilt firmware
 
-**v0.2.4 fixes a Windows UDP connection reset during factory Wi-Fi setup.** It disables Winsock's ICMP port-unreachable reporting on discovery/control UDP sockets, so probing an unused port does not abort discovery. TCP/firmware transfer failures still stop without automatic retry. Firmware is unchanged from v0.2.3. [Download v0.2.4](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.4).
+**v0.2.5 improves stock Wi-Fi setup and pre-flash retries.** [Download the app](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.5). It retries only the read-only settings query, waits past short/malformed replies, compares null-terminated identity strings and reports rejection counts without private reply data. Firmware and the v0.2.4 Windows UDP fix are unchanged.
 
 The app retains optional saved Wi-Fi in Windows Credential Manager. Earlier previews remain withdrawn after the Defender report; hosted scans are not universal antivirus clearance. Keep protections enabled.
 
@@ -62,3 +62,9 @@ v0.2.2 publishes the identical executable from workflow run 46551350330 (build s
 ```
 
 The embedded product version retains the preview suffix from the tested build. The filename and functional code are unchanged. Hosted Defender custom scanning found no threats with cloud reporting off; this does not reproduce every PC’s cloud/reputation decision.
+
+## If stock Wi-Fi setup stops
+
+A settings-read failure occurs before the settings write or firmware upload in that attempt. v0.2.5 makes up to three read-only requests, accepting only a complete successful reply with matching source, command, sequence, timestamp, client and header/body identities. Null-terminated string padding is ignored; identity content and all nonce fields remain checked. The subsequent Wi-Fi settings write remains exactly once. On failure, the dialog gives only packet/rejection counters; share that message, not the private kit/profile or raw packets.
+
+If an automatic attempt already created its default kit folder, Convert now verifies that kit belongs to the same plug and contains no firmware-attempt flag or START/later/unknown journal phase. It then selects fresh default paths while preserving the entire old kit. The UI retains the effective new path so a later possible firmware attempt cannot be hidden behind an older pre-flash kit. Existing custom paths are preserved and require an explicit new folder in Advanced. If any firmware attempt is recorded, normal conversion stays blocked; use recovery controls instead of deleting history.
