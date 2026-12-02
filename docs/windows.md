@@ -1,6 +1,6 @@
 # Windows app — prebuilt firmware
 
-**v0.2.7 adds Saved plugs.** Store each plug’s web login in Windows Credential Manager, then reopen it by name without choosing kit folders. It retains the masked web-access panel from v0.2.6. Firmware is unchanged. The native Windows build is being validated; the current downloadable [app is v0.2.6](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.6).
+**v0.2.7 adds Saved plugs.** Store each plug’s web login in Windows Credential Manager, then reopen it by name without choosing kit folders. It retains the masked web-access panel from v0.2.6. Firmware is unchanged. [Download v0.2.7](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.7).
 
 The app retains optional saved Wi-Fi in Windows Credential Manager. Earlier previews remain withdrawn after the Defender report; hosted scans are not universal antivirus clearance. Keep protections enabled.
 
@@ -71,9 +71,13 @@ python -m pip install pyinstaller==6.22.3
 python -m PyInstaller --noconfirm --onefile --windowed --uac-admin --name WiOn2WeMo --version-file version_info.txt --add-data "firmware:firmware" gui.py
 ```
 
-The Windows workflow produces a single executable and a GUI screenshot. The generic firmware and license are embedded in that executable; an existing kit remains separate and private. Maintainer compilation tools are not used by the app.
+The Windows workflow produces a single executable and native screenshots of the app, masked login panel and Saved plugs library. The generic firmware and license are embedded in that executable; an existing kit remains separate and private. Maintainer compilation tools are not used by the app.
 
 ## Tested executable
+
+v0.2.7 publishes the unchanged executable from Windows workflow run [46988213454](https://github.com/porcuswine/wion2wemo/actions/runs/46988213454), build source `f318ac31eef41dd2138400ec6e6b1c0e021742ad`. All 119 native tests passed, including Credential Manager persistence/replacement/scoped deletion and masked library/edit controls. Source and packaged launch, bundle personalization and pre-execution Defender checks passed. Native app/library/login screenshots were visually inspected with synthetic records. Executable: 13,286,988 bytes; SHA-256 `186a1ec306b10524f9a79e859ab6244cc56796704262291462447d9210820bd4`. Hosted Defender scanning found no threats with cloud reporting and sample uploads disabled; this is not universal antivirus clearance. Firmware is unchanged. Existing converted plugs can import completed kits without reflashing.
+
+### Historical v0.2.6 login panel
 
 v0.2.6 is the unchanged executable from Windows workflow run [46982922308](https://github.com/porcuswine/wion2wemo/actions/runs/46982922308), build source `226356b3cb41153a961424150f7392bafab51edc`. All 105 native tests, source/packaged launch, bundle personalization and pre-execution Defender checks passed. The masked web-access panel was visually inspected from the native Windows capture. Executable: 13,269,918 bytes; SHA-256 `7a44309155ec058c7892ebc847df165955162f0b494c1261abaf6669589de717`. Firmware is unchanged; no existing plug needs reflashing to use the saved-kit login panel.
 
