@@ -2,7 +2,7 @@
 
 Convert supported WiOn smart plugs to local control over Wi-Fi, without opening them. The self-contained Windows app installs Tasmota with WeMo emulation, allowing compatible Amazon Echo devices to control the plugs without Home Assistant or the WiOn cloud.
 
-**v0.2.5: stock setup and retry improvements.** Download the [Windows app](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.5). Adds bounded read-only settings retries, clearer reply diagnostics and fresh default folders after verified pre-flash failures. Retains the Windows UDP fix; firmware is unchanged.
+**v0.2.6 source update: plug web login in the app.** Plug web access shows the completed plug’s saved address, admin username and masked generated password, with Show/Copy and Open web page controls. Existing saved kits work too; firmware is unchanged. Windows packaging and publication are pending. The current downloadable [Windows app is v0.2.5](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.5).
 
 Optional saved Wi-Fi uses Windows Credential Manager, so you can reuse one target network across plugs and app launches or forget it from the app. Firmware is unchanged from the physically tested v0.2.2 build. Earlier v0.2.0/v0.2.1 downloads remain withdrawn after a Defender report; leave protections enabled.
 

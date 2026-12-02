@@ -44,13 +44,14 @@ class App:
     def __init__(self, root):
         self.root, self.events, self.busy = root, queue.Queue(), False
         self.session = Session(lambda text:self.events.put(('log', text)))
-        root.title('WiOn → WeMo v0.2.5')
+        root.title('WiOn → WeMo v0.2.6')
         root.geometry('850x790')
         root.minsize(740, 700)
         root.protocol('WM_DELETE_WINDOW', self.close)
         outer = ttk.Frame(root, padding=20); outer.pack(fill='both', expand=True)
         ttk.Label(outer, text='WiOn → WeMo', font=('Segoe UI', 21, 'bold')).pack(anchor='w')
-        ttk.Label(outer, text='RC-031W / SP-048W · Factory firmware 1.6.3 · Prebuilt app v0.2.5', padding=(0,4,0,10)).pack(anchor='w')
+        ttk.Label(outer, text='RC-031W / SP-048W · Factory firmware 1.6.3 · Prebuilt app v0.2.6', padding=(0,4,0,10)).pack(anchor='w')
+        self.access_kit = None
         self.status = tk.StringVar(value='Ready · Find a factory WiOn plug to begin.')
         ttk.Label(outer, textvariable=self.status, wraplength=750).pack(anchor='w', pady=(0,10))
         self.values = {key:tk.StringVar(value=value) for key,value in {
@@ -68,6 +69,8 @@ class App:
                 for key in ('password','repeat'):self.values[key].set(self.saved_network[1])
                 self.wifi_note.set('Saved Wi-Fi filled in · ready for the next plug.')
         except CredentialError as error:self.wifi_note.set(str(error))
+        self.web_access_button=ttk.Button(outer,text='Plug web access…',command=self.web_access)
+        self.web_access_button.pack(anchor='w',pady=(0,8))
         notebook=ttk.Notebook(outer);notebook.pack(fill='both',expand=True)
         automatic_scroll=ScrollableFrame(notebook);advanced_scroll=ScrollableFrame(notebook)
         automatic=automatic_scroll.content;advanced=advanced_scroll.content
@@ -123,6 +126,11 @@ class App:
         self.log=scrolledtext.ScrolledText(outer,height=5,state='disabled',wrap='word');self.log.pack(fill='x',expand=False,pady=8)
         ttk.Label(outer,text='Keep the plug powered and every outlet empty until conversion finishes.',wraplength=750).pack(anchor='w')
         self.refresh();root.after(100,self.poll)
+
+    def web_access(self):
+        if self.busy:return
+        from web_access import WebAccessDialog
+        return WebAccessDialog(self.root,self.access_kit)
 
     def save_wifi(self):
         if self.busy or not self.wifi_store:return
@@ -256,7 +264,10 @@ class App:
         v=self.values_copy();empty=self.empty.get()
         if not empty:messagebox.showerror('Empty outlets required','Confirm every outlet remains empty first.');return
         if not messagebox.askyesno('Finish conversion','Connect to the destination network. Verify this address belongs to the station MAC, then continue. Backups and image checks run before the boot change.'):return
-        self.work(lambda:self.session.finish(v['target_host'],v['second'],empty))
+        def action():
+            self.session.finish(v['target_host'],v['second'],empty)
+            self.events.put(('web-access',str(self.session.kit)))
+        self.work(action)
 
     def open_kit(self):
         path=filedialog.askdirectory(title='Open existing private kit')
@@ -272,6 +283,7 @@ class App:
         self.find_button.configure(state='disabled' if self.busy else 'normal')
         self.convert_button.configure(state='normal' if not self.busy and self.auto_device else 'disabled')
         self.stock_check_button.configure(state='normal' if not self.busy and self.session.kit else 'disabled')
+        self.web_access_button.configure(state='disabled' if self.busy else 'normal')
         phases=[{'new','identified'},{'identified'},{'ready'},{'loader','verify'},{'new','identified','blocked','ready','loader','verify','done'}]
         for button,allowed in zip(self.buttons,phases):button.configure(state='normal' if not self.busy and self.session.phase in allowed else 'disabled')
 
@@ -294,13 +306,21 @@ class App:
                     self.auto_summary.set(value['factory_ssid']+' · firmware '+value['info']['firmware']+' · station '+value['station_mac'])
                     self.status.set('Plug identified · enter target Wi-Fi and convert.')
             elif kind=='auto-complete':
+                self.access_kit=value['kit']
+                from web_access import WebAccessDialog
+                WebAccessDialog(self.root,self.access_kit)
                 self.auto_device=None;self.next_plug()
                 self.events.put(('log','Recovery files saved to '+value['kit']))
                 self.status.set('Tasmota verified · computer network restored.' if value['computer_network_restored'] else 'Plug verified · computer Wi-Fi needs attention; see the log.')
+            elif kind=='web-access':
+                self.access_kit=value
+                from web_access import WebAccessDialog
+                WebAccessDialog(self.root,self.access_kit)
             elif kind=='identity':
                 self.values['mac'].set(value.get('station_mac_candidate',value['mac']))
                 self.status.set('Identified '+value['identity']+' · review the model and station MAC, then prepare settings.')
             elif kind in ('loaded','stock-checked'):
+                self.access_kit=str(self.session.kit)
                 self.values['stock_host'].set(value['stock_host'])
                 self.values['mac'].set(value['mac']);self.values['target_host'].set(value['target_host'])
                 self.values['plug_name'].set(value.get('plug_name','WiOn WeMo Plug'))

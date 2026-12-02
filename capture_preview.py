@@ -43,5 +43,14 @@ def capture(root,path):
 
 if __name__=='__main__':
     root=tk.Tk();App(root);root.update();time.sleep(.5);root.update()
-    try:capture(root,'preview.png')
+    try:
+        capture(root,'preview.png')
+        from unittest.mock import patch
+        from web_access import Access, WebAccessDialog
+        sample=Access('Patio Lights','38:2b:78:00:00:01','patio-lights-000001','http://192.0.2.20/','synthetic-preview-password-00000')
+        with patch('web_access.load_access',return_value=sample):
+            dialog=WebAccessDialog(root,'synthetic-kit')
+        dialog.window.update();time.sleep(.3);dialog.window.update()
+        capture(dialog.window,'web-access-preview.png')
+        dialog.close()
     finally:root.destroy()

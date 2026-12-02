@@ -1,6 +1,6 @@
 # Windows app — prebuilt firmware
 
-**v0.2.5 improves stock Wi-Fi setup and pre-flash retries.** [Download the app](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.5). It retries only the read-only settings query, waits past short/malformed replies, compares null-terminated identity strings and reports rejection counts without private reply data. Firmware and the v0.2.4 Windows UDP fix are unchanged.
+**v0.2.6 adds Plug web access.** The app shows the completed plug’s saved address, username and masked web password, with Show/Copy and Open web page controls. Existing private kits work too. Firmware is unchanged from v0.2.5. This source update awaits native Windows packaging and release. The current downloadable [app is v0.2.5](https://github.com/porcuswine/wion2wemo/releases/tag/v0.2.5).
 
 The app retains optional saved Wi-Fi in Windows Credential Manager. Earlier previews remain withdrawn after the Defender report; hosted scans are not universal antivirus clearance. Keep protections enabled.
 
@@ -22,6 +22,14 @@ Enter the target Wi-Fi name and password twice, then click **Save Wi-Fi on this 
 **Forget saved Wi-Fi** removes the saved entry and clears the form. It does not erase existing private plug kits/recovery files, which already contain the settings needed for recovery. No plaintext preferences file or cloud upload is added. If Windows cannot read or save credentials, the app reports that and you can still enter them manually. Source runs on other operating systems do not offer persistent saving.
 
 After a successful automatic conversion, the app creates fresh default kit/backup paths for the next plug and resets the empty-outlet confirmation. Custom paths in Advanced are preserved and must be changed manually before another conversion.
+
+## Open the plug’s web page
+
+After a successful conversion, **Plug web access** opens automatically. It shows the plug name, station MAC, expected hostname, last verified IP address, username **admin**, and the generated web password. The password starts masked; use **Show password** or **Copy password** when signing in. **Open plug web page** opens only the address, without sending credentials in the URL.
+
+Use the **Plug web access…** button near the top of the app to return to the last completed plug, even after the conversion form resets for the next one. After restarting the app, choose **Open saved plug…** in that panel and select the plug’s original private kit folder. You can also open a kit through Advanced/recovery, then use Plug web access. Reading these details does not scan Wi-Fi, change settings or repeat conversion.
+
+The login password is separate from the Wi-Fi password. Keep it and the recovery kit private. Copy is explicit; clipboard history or sync may retain copied text. The saved IP can change after reconnecting: if it no longer opens, use the router’s current IP for the matching station MAC. Kits without a recorded final verification show the saved login but do not offer an unverified address to open.
 
 ## Names and recovery
 

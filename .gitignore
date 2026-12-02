@@ -34,3 +34,5 @@ restore-profile*.json
 restore-journal*.json
 *.dmp
 preview.png
+
+web-access-preview.png

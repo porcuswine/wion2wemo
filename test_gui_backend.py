@@ -58,6 +58,22 @@ class TestGUIBackend(unittest.TestCase):
             self.session.finish('192.0.2.20',self.second,True)
             main.assert_not_called();verify.assert_called_once()
 
+    def test_verify_only_recovery_persists_final_address_without_firmware(self):
+        w.private_json(self.directory/'journal-example.json',[{'phase':'commit_requested'}])
+        self.session.load(self.directory)
+        def verify(profile,journal):
+            profile['target_host']='192.0.2.21'
+        with patch.object(w,'main') as main,patch.object(w,'verify_tasmota',side_effect=verify):
+            self.session.finish('192.0.2.20',self.second,True)
+            main.assert_not_called()
+        profile=json.loads((self.directory/'profile-private.json').read_text())
+        self.assertEqual(profile['target_host'],'192.0.2.21')
+        events=[e for p in self.directory.glob('journal-*.json') for e in json.loads(p.read_text())]
+        verified=[e for e in events if e['phase']=='tasmota_verified']
+        self.assertEqual(len(verified),1)
+        self.assertEqual(verified[0]['ip'],'192.0.2.21')
+        self.assertTrue(verified[0]['time'])
+
     def test_identity_and_password_mismatch_never_build(self):
         self.session.identity={'identity':'ECO-78000001','mac':'3a:2b:78:00:00:01'}
         self.session.phase='identified'

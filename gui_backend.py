@@ -1,5 +1,6 @@
 """GUI operations. Device writes always delegate to the existing checked flasher."""
 import json
+import datetime
 import uuid
 from pathlib import Path
 import wion_flash as w
@@ -103,6 +104,10 @@ class Session:
         if self.phase == 'verify':
             # A previous boot commit can only be checked, never repeated automatically.
             w.verify_tasmota(profile, lambda phase, **values:self.progress(phase))
+            w.private_json(self.kit/'profile-private.json',profile)
+            w.private_json(self.kit/('journal-'+uuid.uuid4().hex+'.json'),
+                           [{'phase':'tasmota_verified','ip':profile['target_host'],'mac':profile['mac'],
+                             'time':datetime.datetime.now(datetime.timezone.utc).isoformat()}])
         else:
             common = self.common(second)
             self.phase = 'blocked'
