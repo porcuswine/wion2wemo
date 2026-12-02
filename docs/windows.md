@@ -6,6 +6,16 @@ The app retains optional saved Wi-Fi in Windows Credential Manager. Earlier prev
 
 Download **WiOn2WeMo.exe** and run it. Python, WSL, Docker, Git and an internet download are **not required**. The executable includes its runtime and the reviewed firmware. It is an unsigned preview; Windows may ask you to allow it to run. Administrator permission is used for temporary Wi-Fi addressing and a narrow local UDP reply rule. Windows may also require location access to scan Wi-Fi.
 
+## Local development: Saved plugs library (unpublished)
+
+The local `saved-plugs-local` branch adds **Saved plugs…** beside Plug web access. This work has not been pushed, packaged, or published; the downloadable app above remains v0.2.6.
+
+Use **Save to library** in a completed plug’s web-access panel, or **Import saved kit…** in Saved plugs. Saving is explicit. Each plug gets a separate current-user Windows Credential Manager entry keyed by station MAC, containing its saved name, address, username and password. There is no plaintext library/index or non-Windows credential fallback. The existing Wi-Fi credential is separate.
+
+The library lists plug names, MACs and saved addresses. **Open login…** retrieves the selected login without needing its kit again. **Edit saved details…** updates only this PC’s saved name, private IP, username or password: it does not change settings on the plug. **Forget** removes only that entry; recovery kits and device firmware remain untouched. Keep recovery kits separately, even after saving logins. The saved address can become stale after DHCP changes.
+
+Native Windows API, UI and executable validation for this unpublished change is pending; local API-emulation and action tests are included. No external CI is triggered while the work is held local.
+
 ## Convert a plug
 
 1. Power a supported factory RC-031W or SP-048W running1.6.3, with every outlet empty. Click **Find plug**. Select one if several plugs appear. If the setup hotspot is no longer visible after Wi-Fi setup, enter its target Wi-Fi name/password before clicking Find plug; the app searches that network too. A stock plug already on that network can be converted without resetting it or repeating network setup.

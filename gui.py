@@ -44,13 +44,13 @@ class App:
     def __init__(self, root):
         self.root, self.events, self.busy = root, queue.Queue(), False
         self.session = Session(lambda text:self.events.put(('log', text)))
-        root.title('WiOn → WeMo v0.2.6')
+        root.title('WiOn → WeMo v0.2.7-dev (local)')
         root.geometry('850x790')
         root.minsize(740, 700)
         root.protocol('WM_DELETE_WINDOW', self.close)
         outer = ttk.Frame(root, padding=20); outer.pack(fill='both', expand=True)
         ttk.Label(outer, text='WiOn → WeMo', font=('Segoe UI', 21, 'bold')).pack(anchor='w')
-        ttk.Label(outer, text='RC-031W / SP-048W · Factory firmware 1.6.3 · Prebuilt app v0.2.6', padding=(0,4,0,10)).pack(anchor='w')
+        ttk.Label(outer, text='RC-031W / SP-048W · Factory firmware 1.6.3 · Prebuilt app v0.2.7-dev (local)', padding=(0,4,0,10)).pack(anchor='w')
         self.access_kit = None
         self.status = tk.StringVar(value='Ready · Find a factory WiOn plug to begin.')
         ttk.Label(outer, textvariable=self.status, wraplength=750).pack(anchor='w', pady=(0,10))
@@ -69,8 +69,11 @@ class App:
                 for key in ('password','repeat'):self.values[key].set(self.saved_network[1])
                 self.wifi_note.set('Saved Wi-Fi filled in · ready for the next plug.')
         except CredentialError as error:self.wifi_note.set(str(error))
-        self.web_access_button=ttk.Button(outer,text='Plug web access…',command=self.web_access)
-        self.web_access_button.pack(anchor='w',pady=(0,8))
+        access_actions=ttk.Frame(outer);access_actions.pack(anchor='w',pady=(0,8))
+        self.web_access_button=ttk.Button(access_actions,text='Plug web access…',command=self.web_access)
+        self.web_access_button.pack(side='left',padx=(0,8))
+        self.saved_plugs_button=ttk.Button(access_actions,text='Saved plugs…',command=self.saved_plugs)
+        self.saved_plugs_button.pack(side='left')
         notebook=ttk.Notebook(outer);notebook.pack(fill='both',expand=True)
         automatic_scroll=ScrollableFrame(notebook);advanced_scroll=ScrollableFrame(notebook)
         automatic=automatic_scroll.content;advanced=advanced_scroll.content
@@ -131,6 +134,12 @@ class App:
         if self.busy:return
         from web_access import WebAccessDialog
         return WebAccessDialog(self.root,self.access_kit)
+
+    def saved_plugs(self):
+        if self.busy:return
+        from plug_library_ui import SavedPlugsDialog
+        try:return SavedPlugsDialog(self.root)
+        except CredentialError as error:messagebox.showerror('Saved plugs unavailable',str(error))
 
     def save_wifi(self):
         if self.busy or not self.wifi_store:return
@@ -284,6 +293,7 @@ class App:
         self.convert_button.configure(state='normal' if not self.busy and self.auto_device else 'disabled')
         self.stock_check_button.configure(state='normal' if not self.busy and self.session.kit else 'disabled')
         self.web_access_button.configure(state='disabled' if self.busy else 'normal')
+        self.saved_plugs_button.configure(state='disabled' if self.busy else 'normal')
         phases=[{'new','identified'},{'identified'},{'ready'},{'loader','verify'},{'new','identified','blocked','ready','loader','verify','done'}]
         for button,allowed in zip(self.buttons,phases):button.configure(state='normal' if not self.busy and self.session.phase in allowed else 'disabled')
 

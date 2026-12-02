@@ -18,6 +18,8 @@ The converter uses the factory updater to install a temporary loader, verifies r
 
 Keep all outlets empty during conversion and hardware checks. Backups are taken **after** installing the loader, not before any modification. A failed boot transition may require wired recovery.
 
+Local development on `saved-plugs-local` adds a Windows Credential Manager-backed Saved plugs library. It is unpublished and does not change the firmware or add an upgrade feature.
+
 ## Windows desktop app
 
 v0.2.3 adds optional **Save Wi-Fi on this PC** / **Forget saved Wi-Fi**, backed by Windows Credential Manager. Saved details fill in on launch and remain ready between plugs. Each successful automatic conversion gets fresh default recovery paths. Firmware is unchanged from v0.2.2.
